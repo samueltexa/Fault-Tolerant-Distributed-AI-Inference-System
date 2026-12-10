@@ -1,0 +1,56 @@
+import asyncio
+import httpx
+import pytest
+from pydantic import ValidationError
+from schemas import PredictionRequest, WorkerResult
+from coordinator import Router, Settings
+from common import EventLog
+
+VERSION='a'*64
+PIXELS=[0]*64
+
+@pytest.mark.parametrize('pixels',[[0]*63,[0]*65,[17]*64,[-1]*64,[float('nan')]*64,['1']*64,[True]*64])
+def test_invalid_pixels(pixels):
+    with pytest.raises(ValidationError): PredictionRequest(pixels=pixels)
+
+
+def test_router_rotation_and_stale_probe(tmp_path):
+    r=Router([('W1','http://w1'),('W2','http://w2'),('W3','http://w3')],VERSION,EventLog(tmp_path/'events'),Settings())
+    assert [r.order()[0].id for _ in range(4)]==['W1','W2','W3','W1']
+    w=r.workers[0]; r.set_health(w,True,'ready'); gen=w.generation
+    r.set_health(w,False,'inference failure'); r.set_health(w,True,'stale probe',probe_generation=gen)
+    assert not w.healthy
+
+
+def test_retry_on_wrong_response_identity(tmp_path):
+    async def run():
+        r=Router([('W1','http://w1'),('W2','http://w2')],VERSION,EventLog(tmp_path/'events'),Settings())
+        for w in r.workers:r.set_health(w,True,'ready')
+        def mock(req):
+            worker='W1' if req.url.host=='w1' else 'W2'
+            return httpx.Response(200,json={'request_id':'wrong' if worker=='W1' else 'id','worker_id':worker,'prediction':3,'model_version':VERSION})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(mock)) as h:
+            r.http=h; result=await r.predict(PredictionRequest(request_id='id',pixels=PIXELS))
+        assert result.worker_id=='W2' and result.attempts==2 and not r.workers[0].healthy
+    asyncio.run(run())
+
+
+def test_total_timeout(tmp_path):
+    from fastapi import HTTPException
+    async def run():
+        r=Router([('W1','http://w1')],VERSION,EventLog(tmp_path/'events'),Settings(1,.5,1,.05,3))
+        r.set_health(r.workers[0],True,'ready')
+        async def mock(req):
+            await asyncio.sleep(.5); return httpx.Response(500)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(mock)) as h:
+            r.http=h
+            with pytest.raises(HTTPException) as error: await r.predict(PredictionRequest(pixels=PIXELS))
+            assert error.value.status_code==504
+    asyncio.run(run())
+
+
+def test_rotation_when_worker_unavailable(tmp_path):
+    r=Router([('W1','http://w1'),('W2','http://w2'),('W3','http://w3')],VERSION,EventLog(tmp_path/'events'),Settings())
+    r.set_health(r.workers[0],True,'ready'); r.set_health(r.workers[2],True,'ready')
+    served=[next(w.id for w in r.order() if w.healthy) for _ in range(8)]
+    assert served==['W1','W3']*4

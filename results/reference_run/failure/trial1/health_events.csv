@@ -1,0 +1,6 @@
+timestamp,event,worker_id,old,new,reason
+2026-12-10T11:17:03.531+00:00,health_change,W1,False,True,health probe passed
+2026-12-10T11:17:03.531+00:00,health_change,W3,False,True,health probe passed
+2026-12-10T11:17:03.532+00:00,health_change,W2,False,True,health probe passed
+2026-12-10T11:17:23.695+00:00,health_change,W2,True,False,inference: RemoteProtocolError: Server disconnected without sending a response.
+2026-12-10T11:17:46.728+00:00,health_change,W2,False,True,health probe passed

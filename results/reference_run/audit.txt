@@ -1,0 +1,13 @@
+PASS correctness: 360 logical requests, 360 attempts, 360 successes
+PASS failure/trial1: 120 logical requests, 121 attempts, 120 successes
+PASS routing: 30 logical requests, 30 attempts, 30 successes
+PASS scale/w1_trial1: 300 logical requests, 300 attempts, 300 successes
+PASS scale/w1_trial2: 300 logical requests, 300 attempts, 300 successes
+PASS scale/w1_trial3: 300 logical requests, 300 attempts, 300 successes
+PASS scale/w2_trial1: 300 logical requests, 300 attempts, 300 successes
+PASS scale/w2_trial2: 300 logical requests, 300 attempts, 300 successes
+PASS scale/w2_trial3: 300 logical requests, 300 attempts, 300 successes
+PASS scale/w3_trial1: 300 logical requests, 300 attempts, 300 successes
+PASS scale/w3_trial2: 300 logical requests, 300 attempts, 300 successes
+PASS scale/w3_trial3: 300 logical requests, 300 attempts, 300 successes
+Audited 12 completed experiments; 3210 distinct logical requests; 0 warning(s).

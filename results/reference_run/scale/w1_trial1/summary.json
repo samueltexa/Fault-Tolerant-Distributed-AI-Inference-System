@@ -1,0 +1,23 @@
+{
+  "submitted": 300,
+  "successful": 300,
+  "failed": 0,
+  "success_rate": 1.0,
+  "elapsed_s": 0.610227,
+  "throughput_rps": 491.62,
+  "median_ms": 17.127,
+  "p95_ms": 39.616,
+  "failure_median_ms": null,
+  "failure_p95_ms": null,
+  "accuracy": 0.97,
+  "retry_requests": 0,
+  "known_attempts": 300,
+  "unknown_attempt_counts": 0,
+  "worker_counts": {
+    "W1": 300
+  },
+  "workers": 1,
+  "trial": 1,
+  "concurrency": 10,
+  "warmup": 30
+}

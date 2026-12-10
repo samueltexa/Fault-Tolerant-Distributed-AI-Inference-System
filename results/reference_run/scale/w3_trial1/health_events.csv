@@ -1,0 +1,4 @@
+timestamp,event,worker_id,old,new,reason
+2026-12-10T11:16:41.655+00:00,health_change,W2,False,True,health probe passed
+2026-12-10T11:16:41.656+00:00,health_change,W3,False,True,health probe passed
+2026-12-10T11:16:41.657+00:00,health_change,W1,False,True,health probe passed

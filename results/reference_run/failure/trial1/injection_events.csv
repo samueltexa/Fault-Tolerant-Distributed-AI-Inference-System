@@ -1,0 +1,6 @@
+event,timestamp,elapsed_s
+kill_requested,2026-12-10T11:17:23.686+00:00,20.005078
+worker_process_stopped,2026-12-10T11:17:23.695+00:00,20.01352
+restart_requested,2026-12-10T11:17:43.682+00:00,40.000725
+worker_http_ready,2026-12-10T11:17:45.913+00:00,42.231664
+coordinator_rejoined,2026-12-10T11:17:46.797+00:00,43.115767

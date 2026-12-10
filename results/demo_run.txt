@@ -1,0 +1,51 @@
+Independent worker processes and coordinator started:
+Process IDs: {'W1': 1645, 'W2': 1652, 'W3': 1659, 'coordinator': 1666}
+Health: {'W1': True, 'W2': True, 'W3': True}
+
+A held-out sample:
+    ==**##**..  
+    **::  ..    
+    @@..::      
+  ::@@##**%%::  
+    ::    ====  
+          **::  
+  --##  ..%%    
+    ==##@@::    
+
+Normal operation (round-robin):
+  label=5 predicted=5 worker=W1 attempts=1 latency=4.8ms
+  label=2 predicted=2 worker=W2 attempts=1 latency=3.9ms
+  label=8 predicted=8 worker=W3 attempts=1 latency=4.3ms
+  label=1 predicted=1 worker=W1 attempts=1 latency=2.7ms
+  label=7 predicted=7 worker=W2 attempts=1 latency=3.0ms
+  label=2 predicted=2 worker=W3 attempts=1 latency=3.8ms
+
+Crash W2 (actual OS process kill):
+  label=6 predicted=6 worker=W1 attempts=1 latency=3.6ms
+  label=2 predicted=2 worker=W3 attempts=2 latency=3.7ms
+  label=6 predicted=6 worker=W3 attempts=1 latency=3.6ms
+  label=5 predicted=5 worker=W1 attempts=1 latency=3.2ms
+  label=0 predicted=0 worker=W3 attempts=1 latency=2.8ms
+  label=5 predicted=5 worker=W1 attempts=1 latency=3.7ms
+Health: {'W1': True, 'W2': False, 'W3': True}
+
+Restart W2:
+Health: {'W1': True, 'W2': True, 'W3': True}
+  label=9 predicted=9 worker=W2 attempts=1 latency=4.2ms
+  label=3 predicted=3 worker=W3 attempts=1 latency=3.7ms
+  label=4 predicted=4 worker=W1 attempts=1 latency=2.9ms
+  label=4 predicted=4 worker=W2 attempts=1 latency=2.7ms
+  label=2 predicted=2 worker=W3 attempts=1 latency=2.6ms
+  label=4 predicted=4 worker=W1 attempts=1 latency=2.8ms
+
+All workers offline (bounded 503 expected):
+  HTTP 503: {"detail":{"request_id":"5a1bd2d8db1a4ad8b5f6daa9749a84fb","attempts":0,"message":"No usable worker"}}
+
+Final counters: {
+  "requests": 19,
+  "succeeded": 18,
+  "failed": 1,
+  "attempts": 19,
+  "retries": 1
+}
+Demo finished. Child processes will be stopped.

@@ -1,0 +1,15 @@
+{
+  "mode": "all",
+  "out": "/mnt/data/build_project/02_Project_Files/results/reference_run",
+  "port": 8000,
+  "requests": 300,
+  "concurrency": 10,
+  "warmup": 30,
+  "trials": 3,
+  "failure_duration": 60.0,
+  "failure_rate": 2,
+  "failure_trials": 1,
+  "model_sha256": "e7ebf2396ad84cd26c8dc4c395565c91215605471f942b37dc7c36325317d3a7",
+  "data_sha256": "bc519f293010bde9dec3aca7ee0bf5757e033025e53dc871f89550ce9592ac7f",
+  "started_at": "2026-12-10T11:15:52.679+00:00"
+}

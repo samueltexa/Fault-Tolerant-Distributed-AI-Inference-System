@@ -1,0 +1,23 @@
+{
+  "submitted": 360,
+  "successful": 360,
+  "failed": 0,
+  "success_rate": 1.0,
+  "elapsed_s": 1.255588,
+  "throughput_rps": 286.718,
+  "median_ms": 3.24,
+  "p95_ms": 4.779,
+  "failure_median_ms": null,
+  "failure_p95_ms": null,
+  "accuracy": 0.975,
+  "retry_requests": 0,
+  "known_attempts": 360,
+  "unknown_attempt_counts": 0,
+  "worker_counts": {
+    "W1": 120,
+    "W2": 120,
+    "W3": 120
+  },
+  "local_prediction_mismatches": 0,
+  "expected_local_accuracy": 0.975
+}

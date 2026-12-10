@@ -1,0 +1,13 @@
+Correctness: {'submitted': 360, 'successful': 360, 'failed': 0, 'success_rate': 1.0, 'elapsed_s': 1.255588, 'throughput_rps': 286.718, 'median_ms': 3.24, 'p95_ms': 4.779, 'failure_median_ms': None, 'failure_p95_ms': None, 'accuracy': 0.975, 'retry_requests': 0, 'known_attempts': 360, 'unknown_attempt_counts': 0, 'worker_counts': {'W1': 120, 'W2': 120, 'W3': 120}, 'local_prediction_mismatches': 0, 'expected_local_accuracy': 0.975}
+Routing: {'submitted': 30, 'successful': 30, 'failed': 0, 'success_rate': 1.0, 'elapsed_s': 0.107698, 'throughput_rps': 278.556, 'median_ms': 3.266, 'p95_ms': 5.121, 'failure_median_ms': None, 'failure_p95_ms': None, 'accuracy': 1.0, 'retry_requests': 0, 'known_attempts': 30, 'unknown_attempt_counts': 0, 'worker_counts': {'W1': 10, 'W2': 10, 'W3': 10}, 'expected_cycle_match': True}
+Scale 1 workers, trial 1: 491.62 req/s
+Scale 1 workers, trial 2: 497.788 req/s
+Scale 1 workers, trial 3: 467.816 req/s
+Scale 2 workers, trial 1: 623.792 req/s
+Scale 2 workers, trial 2: 604.646 req/s
+Scale 2 workers, trial 3: 598.902 req/s
+Scale 3 workers, trial 1: 635.258 req/s
+Scale 3 workers, trial 2: 453.452 req/s
+Scale 3 workers, trial 3: 656.737 req/s
+Failure trial 1: 120/120 successful
+Results saved to /mnt/data/build_project/02_Project_Files/results/reference_run

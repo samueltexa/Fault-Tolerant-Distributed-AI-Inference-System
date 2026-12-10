@@ -1,0 +1,105 @@
+[
+  {
+    "submitted": 120,
+    "successful": 120,
+    "failed": 0,
+    "success_rate": 1.0,
+    "elapsed_s": 59.509765,
+    "throughput_rps": 2.016,
+    "median_ms": 5.838,
+    "p95_ms": 11.022,
+    "failure_median_ms": null,
+    "failure_p95_ms": null,
+    "accuracy": 0.975,
+    "retry_requests": 1,
+    "known_attempts": 121,
+    "unknown_attempt_counts": 0,
+    "worker_counts": {
+      "W1": 48,
+      "W2": 24,
+      "W3": 48
+    },
+    "trial": 1,
+    "duration_target_s": 60.0,
+    "rate_target_rps": 2,
+    "events": [
+      {
+        "event": "kill_requested",
+        "timestamp": "2026-12-10T11:17:23.686+00:00",
+        "elapsed_s": 20.005078
+      },
+      {
+        "event": "worker_process_stopped",
+        "timestamp": "2026-12-10T11:17:23.695+00:00",
+        "elapsed_s": 20.01352
+      },
+      {
+        "event": "restart_requested",
+        "timestamp": "2026-12-10T11:17:43.682+00:00",
+        "elapsed_s": 40.000725
+      },
+      {
+        "event": "worker_http_ready",
+        "timestamp": "2026-12-10T11:17:45.913+00:00",
+        "elapsed_s": 42.231664
+      },
+      {
+        "event": "coordinator_rejoined",
+        "timestamp": "2026-12-10T11:17:46.797+00:00",
+        "elapsed_s": 43.115767
+      }
+    ],
+    "phase_metrics": {
+      "before_failure": {
+        "submitted": 41,
+        "successful": 41,
+        "failed": 0,
+        "median_ms": 6.014,
+        "p95_ms": 12.161,
+        "retries": 1,
+        "worker_counts": {
+          "W1": 14,
+          "W2": 13,
+          "W3": 14
+        }
+      },
+      "recovered": {
+        "submitted": 33,
+        "successful": 33,
+        "failed": 0,
+        "median_ms": 5.768,
+        "p95_ms": 9.237799999999991,
+        "retries": 0,
+        "worker_counts": {
+          "W2": 11,
+          "W3": 11,
+          "W1": 11
+        }
+      },
+      "restarting": {
+        "submitted": 7,
+        "successful": 7,
+        "failed": 0,
+        "median_ms": 6.227,
+        "p95_ms": 8.579899999999999,
+        "retries": 0,
+        "worker_counts": {
+          "W1": 4,
+          "W3": 3
+        }
+      },
+      "worker_down": {
+        "submitted": 39,
+        "successful": 39,
+        "failed": 0,
+        "median_ms": 5.645,
+        "p95_ms": 10.5912,
+        "retries": 0,
+        "worker_counts": {
+          "W3": 20,
+          "W1": 19
+        }
+      }
+    }
+  }
+]

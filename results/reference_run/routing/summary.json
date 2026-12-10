@@ -1,0 +1,22 @@
+{
+  "submitted": 30,
+  "successful": 30,
+  "failed": 0,
+  "success_rate": 1.0,
+  "elapsed_s": 0.107698,
+  "throughput_rps": 278.556,
+  "median_ms": 3.266,
+  "p95_ms": 5.121,
+  "failure_median_ms": null,
+  "failure_p95_ms": null,
+  "accuracy": 1.0,
+  "retry_requests": 0,
+  "known_attempts": 30,
+  "unknown_attempt_counts": 0,
+  "worker_counts": {
+    "W1": 10,
+    "W2": 10,
+    "W3": 10
+  },
+  "expected_cycle_match": true
+}
