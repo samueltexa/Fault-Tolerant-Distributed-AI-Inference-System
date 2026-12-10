@@ -1,0 +1,3 @@
+{"timestamp": "2026-12-10T13:01:19.725+00:00", "event": "health_change", "worker_id": "W1", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T13:01:19.726+00:00", "event": "health_change", "worker_id": "W2", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T13:01:19.726+00:00", "event": "health_change", "worker_id": "W3", "old": false, "new": true, "reason": "health probe passed"}
