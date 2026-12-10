@@ -24,3 +24,9 @@ class WorkerHealth(BaseModel):
     ready: bool
     worker_id: str
     model_version: Version
+    delay: float = 0.0
+
+
+class DelayUpdate(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    delay: Annotated[float, Field(ge=0.0, le=30.0, allow_inf_nan=False)]
