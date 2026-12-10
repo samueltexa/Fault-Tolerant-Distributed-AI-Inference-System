@@ -1,5 +1,5 @@
 {
-  "trained_at": "2026-12-10T11:09:20.595+00:00",
+  "trained_at": "2026-12-10T12:30:25.141+00:00",
   "dataset": "sklearn.datasets.load_digits",
   "seed": 42,
   "test_size": 0.2,
@@ -208,10 +208,10 @@
   "model_sha256": "e7ebf2396ad84cd26c8dc4c395565c91215605471f942b37dc7c36325317d3a7",
   "data_sha256": "bc519f293010bde9dec3aca7ee0bf5757e033025e53dc871f89550ce9592ac7f",
   "environment": {
-    "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
-    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5 | packaged by Anaconda, Inc. | (main, Jun 12 2025, 16:09:02) [GCC 11.2.0]",
+    "platform": "Linux-7.1.13+parrot7-amd64-x86_64-with-glibc2.41",
     "processor": "",
-    "logical_cpus": 5,
+    "logical_cpus": 12,
     "ai_threads": "1",
     "packages": {
       "numpy": "2.3.5",
@@ -225,9 +225,7 @@
       "pytest": "9.0.2",
       "matplotlib": "3.10.8"
     },
-    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-    "memory_host": "MemTotal:        6090644 kB",
-    "cpu.max": "400000 100000",
-    "memory.max": "4294967296"
+    "cpu_model": "Intel(R) Xeon(R) E-2186M  CPU @ 2.90GHz",
+    "memory_host": "MemTotal:       32669016 kB"
   }
 }
