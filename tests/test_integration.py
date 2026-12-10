@@ -92,6 +92,25 @@ def test_demo_assets(system):
         with np.load(DATA) as d: assert len(samples)==len(d['y_test'])+1
 
 
+def test_gui_control_and_state(system):
+    with httpx.Client(timeout=10,trust_env=False) as h:
+        state=h.get(system.url+'/demo/state').raise_for_status().json()
+        assert state['control_managed'] is True
+        assert state['model_metrics']['accuracy'] is not None
+        assert [w['replica'] for w in state['workers']]==[1,2,3]
+        assert all(w['process_running'] and w['pid'] for w in state['workers'])
+        h.post(system.url+'/control/workers/W2/delay',json={'delay':1.5}).raise_for_status()
+        state=h.get(system.url+'/demo/state').raise_for_status().json()
+        assert next(w for w in state['workers'] if w['worker_id']=='W2')['delay']==1.5
+        h.post(system.url+'/control/workers/W2/delay',json={'delay':0.0}).raise_for_status()
+        h.post(system.url+'/control/workers/W2/stop',json={'crash':True}).raise_for_status()
+        state=h.get(system.url+'/demo/state').raise_for_status().json()
+        assert next(w for w in state['workers'] if w['worker_id']=='W2')['process_running'] is False
+        system.wait_healthy(2)
+        h.post(system.url+'/control/workers/W2/start').raise_for_status()
+        system.wait_healthy(3)
+
+
 def test_all_workers_offline(system,sample):
     for i in (1,2,3): system.stop(f'W{i}',crash=True)
     system.wait_healthy(0)
