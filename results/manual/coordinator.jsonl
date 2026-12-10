@@ -1,0 +1,106 @@
+{"timestamp": "2026-12-10T13:01:19.704+00:00", "event": "health_change", "worker_id": "W1", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T13:01:19.705+00:00", "event": "health_change", "worker_id": "W2", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T13:01:19.705+00:00", "event": "health_change", "worker_id": "W3", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T13:01:25.567+00:00", "event": "attempt", "request_id": "c62f419ab4934707a9022ee42d0a6b25", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.486, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.568+00:00", "event": "logical_request", "request_id": "c62f419ab4934707a9022ee42d0a6b25", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.681, "prediction": 5}
+{"timestamp": "2026-12-10T13:01:25.574+00:00", "event": "attempt", "request_id": "f22885d0a67f4576a8b1db5ba23aff91", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 4.031, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.574+00:00", "event": "logical_request", "request_id": "f22885d0a67f4576a8b1db5ba23aff91", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 4.15, "prediction": 2}
+{"timestamp": "2026-12-10T13:01:25.580+00:00", "event": "attempt", "request_id": "9277f6081fe54ca3b3fd6d4a91f22541", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 4.28, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.580+00:00", "event": "logical_request", "request_id": "9277f6081fe54ca3b3fd6d4a91f22541", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 4.418, "prediction": 8}
+{"timestamp": "2026-12-10T13:01:25.584+00:00", "event": "attempt", "request_id": "7df02a8be23b4b3c859be4191cd91d7a", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.074, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.584+00:00", "event": "logical_request", "request_id": "7df02a8be23b4b3c859be4191cd91d7a", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.178, "prediction": 1}
+{"timestamp": "2026-12-10T13:01:25.589+00:00", "event": "attempt", "request_id": "d3fdb92133d94117bda60ff243f6e02c", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 3.617, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.590+00:00", "event": "logical_request", "request_id": "d3fdb92133d94117bda60ff243f6e02c", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 3.778, "prediction": 7}
+{"timestamp": "2026-12-10T13:01:25.595+00:00", "event": "attempt", "request_id": "24beb4ae977941ae92880e7487872dc9", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 3.517, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.595+00:00", "event": "logical_request", "request_id": "24beb4ae977941ae92880e7487872dc9", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 3.67, "prediction": 2}
+{"timestamp": "2026-12-10T13:01:25.607+00:00", "event": "attempt", "request_id": "2cdb96ae699e4650800cefed1ea99d87", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.47, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.608+00:00", "event": "logical_request", "request_id": "2cdb96ae699e4650800cefed1ea99d87", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.694, "prediction": 6}
+{"timestamp": "2026-12-10T13:01:25.613+00:00", "event": "attempt", "request_id": "72323d9a56914052b956b3d2ef846586", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 4.32, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.614+00:00", "event": "logical_request", "request_id": "72323d9a56914052b956b3d2ef846586", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 4.56, "prediction": 2}
+{"timestamp": "2026-12-10T13:01:25.618+00:00", "event": "attempt", "request_id": "ccf06f4e6e5447fa9f4d3beab523360e", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 2.905, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.618+00:00", "event": "logical_request", "request_id": "ccf06f4e6e5447fa9f4d3beab523360e", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 2.986, "prediction": 6}
+{"timestamp": "2026-12-10T13:01:25.623+00:00", "event": "attempt", "request_id": "2ef8c2ec4b2246d49d642ae88516ecc1", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.444, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.623+00:00", "event": "logical_request", "request_id": "2ef8c2ec4b2246d49d642ae88516ecc1", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.533, "prediction": 5}
+{"timestamp": "2026-12-10T13:01:25.627+00:00", "event": "attempt", "request_id": "8706b19109154648991e02ad93905348", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 2.233, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.627+00:00", "event": "logical_request", "request_id": "8706b19109154648991e02ad93905348", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 2.351, "prediction": 0}
+{"timestamp": "2026-12-10T13:01:25.631+00:00", "event": "attempt", "request_id": "1243a15e41e948aeac94b049d4b6c25f", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 3.031, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:01:25.631+00:00", "event": "logical_request", "request_id": "1243a15e41e948aeac94b049d4b6c25f", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 3.122, "prediction": 5}
+{"timestamp": "2026-12-10T13:15:28.589+00:00", "event": "health_change", "worker_id": "W2", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T13:15:28.589+00:00", "event": "health_change", "worker_id": "W1", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T13:15:28.589+00:00", "event": "health_change", "worker_id": "W3", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T13:17:58.760+00:00", "event": "attempt", "request_id": "1576a02ffe1e4bfabcac830fa7c800db", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 13.41, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:17:58.760+00:00", "event": "logical_request", "request_id": "1576a02ffe1e4bfabcac830fa7c800db", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 13.842, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:03.069+00:00", "event": "attempt", "request_id": "39126569854f400cbb03b2e66f4d3d54", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 13.077, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:03.069+00:00", "event": "logical_request", "request_id": "39126569854f400cbb03b2e66f4d3d54", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 13.434, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:03.104+00:00", "event": "attempt", "request_id": "2341c14a83d14ac7b38d82414e75f090", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 14.502, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:03.104+00:00", "event": "logical_request", "request_id": "2341c14a83d14ac7b38d82414e75f090", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 14.841, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:03.117+00:00", "event": "attempt", "request_id": "37ab9496246e43cdb2f0b4491c8dba49", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 5.008, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:03.118+00:00", "event": "logical_request", "request_id": "37ab9496246e43cdb2f0b4491c8dba49", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 5.159, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:03.129+00:00", "event": "attempt", "request_id": "122a0a02d2b84ec697061dd51fb38a01", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 3.762, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:03.129+00:00", "event": "logical_request", "request_id": "122a0a02d2b84ec697061dd51fb38a01", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 4.018, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:03.141+00:00", "event": "attempt", "request_id": "672e950d6d7548b2970f8a3c3fc29d0d", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 5.071, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:03.141+00:00", "event": "logical_request", "request_id": "672e950d6d7548b2970f8a3c3fc29d0d", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 5.166, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:03.154+00:00", "event": "attempt", "request_id": "6f3b09de58484632a67226de1cddfd17", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.699, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:03.154+00:00", "event": "logical_request", "request_id": "6f3b09de58484632a67226de1cddfd17", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 4.119, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:03.164+00:00", "event": "attempt", "request_id": "88f416cc86e147e4ae84a31d8a43c820", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 3.266, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:03.165+00:00", "event": "logical_request", "request_id": "88f416cc86e147e4ae84a31d8a43c820", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 3.556, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:03.175+00:00", "event": "attempt", "request_id": "665ce1b796444ae5b6b88a75689df64f", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 4.004, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:03.175+00:00", "event": "logical_request", "request_id": "665ce1b796444ae5b6b88a75689df64f", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 4.112, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:03.186+00:00", "event": "attempt", "request_id": "bb10e0c2fbcc440d83bd7ea26906ad0a", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.51, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:03.186+00:00", "event": "logical_request", "request_id": "bb10e0c2fbcc440d83bd7ea26906ad0a", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.613, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:49.441+00:00", "event": "attempt", "request_id": "ada91182ef9a4dcebb6f459739af4684", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 8.917, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:49.441+00:00", "event": "logical_request", "request_id": "ada91182ef9a4dcebb6f459739af4684", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 9.276, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:50.486+00:00", "event": "attempt", "request_id": "2aa58f55b26b439db81382a229bce26a", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 10.778, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:50.487+00:00", "event": "logical_request", "request_id": "2aa58f55b26b439db81382a229bce26a", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 11.169, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:51.189+00:00", "event": "attempt", "request_id": "00914f274c8f461299fe8fb634a6d772", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 8.272, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:51.190+00:00", "event": "logical_request", "request_id": "00914f274c8f461299fe8fb634a6d772", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 8.614, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:51.844+00:00", "event": "attempt", "request_id": "bf8d6145bd9643d89502a58c83a54e69", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 10.558, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:51.844+00:00", "event": "logical_request", "request_id": "bf8d6145bd9643d89502a58c83a54e69", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 10.897, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:53.051+00:00", "event": "attempt", "request_id": "b75a9a62bfb04985808511234f3c2a38", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 8.53, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:53.051+00:00", "event": "logical_request", "request_id": "b75a9a62bfb04985808511234f3c2a38", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 8.868, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:54.602+00:00", "event": "attempt", "request_id": "8ae71c197f77418e886fa0840d26b0a1", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 10.597, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:54.602+00:00", "event": "logical_request", "request_id": "8ae71c197f77418e886fa0840d26b0a1", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 11.012, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:54.957+00:00", "event": "attempt", "request_id": "ac9ba0daa8c34ea49aadf0f4cda54bb0", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 9.683, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:54.958+00:00", "event": "logical_request", "request_id": "ac9ba0daa8c34ea49aadf0f4cda54bb0", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 10.042, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:55.298+00:00", "event": "attempt", "request_id": "49214e0e9b224f7196fc9f86a14edae6", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 3.519, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:55.298+00:00", "event": "logical_request", "request_id": "49214e0e9b224f7196fc9f86a14edae6", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 3.623, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:55.587+00:00", "event": "attempt", "request_id": "4959392bb9664e2893a7465948c1b332", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.735, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:55.587+00:00", "event": "logical_request", "request_id": "4959392bb9664e2893a7465948c1b332", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.929, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:55.789+00:00", "event": "attempt", "request_id": "696783390ccf47c6b7f0e54f572a5ba1", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 3.279, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:55.789+00:00", "event": "logical_request", "request_id": "696783390ccf47c6b7f0e54f572a5ba1", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 3.388, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:55.986+00:00", "event": "attempt", "request_id": "17dade5c8fcb4b928d97514165f69c49", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 3.279, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:55.987+00:00", "event": "logical_request", "request_id": "17dade5c8fcb4b928d97514165f69c49", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 3.461, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:56.214+00:00", "event": "attempt", "request_id": "28e7d6a3a5964f3b973db69057c086a0", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 5.963, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:56.214+00:00", "event": "logical_request", "request_id": "28e7d6a3a5964f3b973db69057c086a0", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 6.185, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:56.426+00:00", "event": "attempt", "request_id": "fd8340523dd34be08e716ecd99db26b9", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 3.329, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:56.426+00:00", "event": "logical_request", "request_id": "fd8340523dd34be08e716ecd99db26b9", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 3.436, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:56.606+00:00", "event": "attempt", "request_id": "1cb74a2940124ef1a35a0ea77a6a9ddb", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 3.392, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:56.606+00:00", "event": "logical_request", "request_id": "1cb74a2940124ef1a35a0ea77a6a9ddb", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 3.526, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:57.143+00:00", "event": "attempt", "request_id": "d157e4c28e0c4856b27df44d4633eda3", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 5.067, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:57.143+00:00", "event": "logical_request", "request_id": "d157e4c28e0c4856b27df44d4633eda3", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 5.208, "prediction": 8}
+{"timestamp": "2026-12-10T13:18:57.320+00:00", "event": "attempt", "request_id": "2ba2f59ca92241558bbe77e094af717d", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 3.332, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:18:57.320+00:00", "event": "logical_request", "request_id": "2ba2f59ca92241558bbe77e094af717d", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 3.512, "prediction": 8}
+{"timestamp": "2026-12-10T13:19:20.514+00:00", "event": "attempt", "request_id": "41e5dc7b093e4fd499385b1b750da96b", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 12.591, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:20.514+00:00", "event": "logical_request", "request_id": "41e5dc7b093e4fd499385b1b750da96b", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 13.013, "prediction": 8}
+{"timestamp": "2026-12-10T13:19:28.903+00:00", "event": "attempt", "request_id": "c1d8e6881fb94f84b45025e4d890c195", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 11.107, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:28.904+00:00", "event": "logical_request", "request_id": "c1d8e6881fb94f84b45025e4d890c195", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 11.548, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:31.948+00:00", "event": "attempt", "request_id": "7b290932e11e4028ac95b6a15272cf01", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 6.757, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:31.949+00:00", "event": "logical_request", "request_id": "7b290932e11e4028ac95b6a15272cf01", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 7.093, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:36.132+00:00", "event": "attempt", "request_id": "2373f73a6bc4404a9f1723441ddb4ccb", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 9.46, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:36.132+00:00", "event": "logical_request", "request_id": "2373f73a6bc4404a9f1723441ddb4ccb", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 9.793, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:36.156+00:00", "event": "attempt", "request_id": "3b24ecd2f9c7414698503acdc7843809", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 9.198, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:36.157+00:00", "event": "logical_request", "request_id": "3b24ecd2f9c7414698503acdc7843809", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 9.531, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:36.177+00:00", "event": "attempt", "request_id": "5677a62365014f6482812db8aa08bc4f", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 8.55, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:36.177+00:00", "event": "logical_request", "request_id": "5677a62365014f6482812db8aa08bc4f", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 8.77, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:36.193+00:00", "event": "attempt", "request_id": "d4d25c2a2dc24b8ba96e7e94fd9df204", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 6.172, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:36.193+00:00", "event": "logical_request", "request_id": "d4d25c2a2dc24b8ba96e7e94fd9df204", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 6.32, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:36.206+00:00", "event": "attempt", "request_id": "f59b5c14a6dd4765b311bd85f34c39b5", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 4.559, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:36.206+00:00", "event": "logical_request", "request_id": "f59b5c14a6dd4765b311bd85f34c39b5", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 4.879, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:36.218+00:00", "event": "attempt", "request_id": "7aeced9a9d894dffa47eabd32110a478", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 4.421, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:36.218+00:00", "event": "logical_request", "request_id": "7aeced9a9d894dffa47eabd32110a478", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 4.533, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:36.229+00:00", "event": "attempt", "request_id": "2e7b51dd8d5b47da8c96f8902e2eaf92", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 3.398, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:36.229+00:00", "event": "logical_request", "request_id": "2e7b51dd8d5b47da8c96f8902e2eaf92", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 3.515, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:36.242+00:00", "event": "attempt", "request_id": "40b4b92981ec4ed3a1f045925f5be5f1", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 4.77, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:36.242+00:00", "event": "logical_request", "request_id": "40b4b92981ec4ed3a1f045925f5be5f1", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 4.891, "prediction": 2}
+{"timestamp": "2026-12-10T13:19:36.254+00:00", "event": "attempt", "request_id": "a720c5f203e14573977bdba1bded268e", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 3.504, "outcome": "ok"}
+{"timestamp": "2026-12-10T13:19:36.254+00:00", "event": "logical_request", "request_id": "a720c5f203e14573977bdba1bded268e", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 3.609, "prediction": 2}
