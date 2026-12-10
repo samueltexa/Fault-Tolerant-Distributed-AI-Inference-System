@@ -54,3 +54,16 @@ def test_rotation_when_worker_unavailable(tmp_path):
     r.set_health(r.workers[0],True,'ready'); r.set_health(r.workers[2],True,'ready')
     served=[next(w.id for w in r.order() if w.healthy) for _ in range(8)]
     assert served==['W1','W3']*4
+
+
+def test_random_routing_4_workers(tmp_path):
+    r=Router([('W1','http://w1'),('W2','http://w2'),('W3','http://w3'),('W4','http://w4')],VERSION,EventLog(tmp_path/'events'),Settings(routing='random'))
+    for w in r.workers: r.set_health(w,True,'ready')
+    assert r.peek_next_worker() is None
+    served={next(w.id for w in r.order() if w.healthy) for _ in range(40)}
+    assert served=={'W1','W2','W3','W4'}
+    r.set_health(r.workers[1],False,'down'); r.set_health(r.workers[3],False,'down')
+    served_two={next(w.id for w in r.order() if w.healthy) for _ in range(30)}
+    assert served_two=={'W1','W3'}
+    r.set_health(r.workers[0],False,'down')
+    assert [next(w.id for w in r.order() if w.healthy) for _ in range(5)]==['W3']*5
