@@ -1,22 +1,1470 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Distributed digit inference</title>
-<style>
-:root{font-family:system-ui,sans-serif;color:#162b3a;background:#f4f7fa}body{max-width:1000px;margin:32px auto;padding:0 20px}h1{font-size:clamp(1.45rem,4vw,2.2rem);margin:0 0 6px}h2{font-size:1.15rem;margin:0 0 16px}p{line-height:1.5;color:#506273}section{background:white;border:1px solid #dbe4e9;border-radius:14px;padding:20px;min-width:0}.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}.pixels{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:min(100%,280px);aspect-ratio:1;background:#9caab5;border:4px solid #1b3545;touch-action:none}.pixels button{border:0;border-radius:0;padding:0;min-width:0;min-height:0;cursor:crosshair}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}button,select{font:inherit;border:1px solid #aab9c4;border-radius:7px;padding:8px 12px;background:#fff;color:#162b3a}button.primary{background:#146d71;color:white;border-color:#146d71}button:disabled{opacity:.5}button:focus-visible{outline:3px solid #d69636;outline-offset:2px}.worker{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e2e9ed;padding:10px 0}.worker:last-child{border-bottom:0}.online{color:#187448}.offline{color:#a12d2d}.prediction{font-size:2.6rem;font-weight:bold;color:#146d71}.small{font-size:.85rem;color:#506273;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:left;padding:7px;border-bottom:1px solid #e2e9ed}#message{min-height:2em;overflow-wrap:anywhere}@media(max-width:650px){.layout{grid-template-columns:1fr}table{font-size:.8rem}}
-</style></head><body><header><h1>Distributed AI inference</h1><p>Handwritten digit classification • HTTP model replicas • live worker health</p></header>
-<div class="layout"><section><h2>Input: 8 × 8 pixels</h2><div class="row"><label for="sample">Held-out sample</label><select id="sample"><option>Loading…</option></select><button id="load">Load</button></div><div id="pixels" class="pixels" aria-label="Editable 8 by 8 digit grid"></div><p class="small">Click or drag across the grid to draw at intensity 16. Shift-click to erase. Load a held-out sample for reliable demonstrations.</p><div class="row"><button id="clear">Clear</button><button class="primary" id="predict">Predict digit</button><button id="batch">Send 9 requests</button></div><p id="truth" class="small">True label: unknown</p></section>
-<section><h2>Live system state</h2><div id="health">Connecting…</div><p id="counters" class="small"></p><p id="version" class="small"></p><h2 style="margin-top:20px">Latest prediction</h2><div id="prediction" class="prediction">–</div><p id="message" role="status" aria-live="polite">Submit a request to begin.</p></section></div>
-<section><h2>Recent requests</h2><table><thead><tr><th>Prediction</th><th>Worker</th><th>Attempts</th><th>Latency</th><th>HTTP</th></tr></thead><tbody id="history"></tbody></table><p class="small">Health updates every second. Worker processes are managed in the terminal; this page never kills or launches processes.</p></section>
-<script>
-'use strict';
-const $=id=>document.getElementById(id);let pixels=Array(64).fill(0), samples=[], truth=null, drawing=false;
-function repaint(){Array.from($('pixels').children).forEach((b,i)=>{const v=Math.round(pixels[i]*255/16);b.style.background=`rgb(${v},${v},${v})`;b.setAttribute('aria-label',`Pixel ${i+1}: ${pixels[i]}`)});$('truth').textContent='True label: '+(truth===null?'unknown':truth);}
-function paint(i,erase){pixels[i]=erase?0:16;truth=null;repaint()}
-for(let i=0;i<64;i++){const b=document.createElement('button');b.type='button';b.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;paint(i,e.shiftKey)});b.addEventListener('pointerenter',e=>{if(drawing)paint(i,e.shiftKey)});b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();paint(i,pixels[i]>0)}});$('pixels').append(b)}
-window.addEventListener('pointerup',()=>drawing=false);window.addEventListener('pointercancel',()=>drawing=false);repaint();
-function load(){const s=samples[Number($('sample').value)];if(!s)return;pixels=s.pixels.slice();truth=s.label;repaint()}
-$('load').onclick=load;$('clear').onclick=()=>{pixels.fill(0);truth=null;repaint()};
-async function getSamples(){try{const r=await fetch('/demo/samples');if(!r.ok)throw Error('Sample data not found; run export_data.py');const text=await r.text();samples=text.trim().split(/\r?\n/).slice(1).map(line=>{const a=line.split(',').map(Number);return {label:a[1],pixels:a.slice(2)}});$('sample').replaceChildren();samples.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`#${i} — label ${s.label}`;$('sample').append(o)});load()}catch(e){$('sample').replaceChildren();$('message').textContent=e.message}}
-async function health(){try{const r=await fetch('/status',{signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('Unavailable');const d=await r.json();$('health').replaceChildren();d.workers.forEach(w=>{const div=document.createElement('div');div.className='worker';const name=document.createElement('strong');name.textContent=w.worker_id;const state=document.createElement('span');state.className=w.healthy?'online':'offline';state.textContent=w.healthy?'Ready':'Unavailable';state.title=w.reason;div.append(name,state);$('health').append(div)});$('counters').textContent=`Requests: ${d.counters.requests} | successful: ${d.counters.succeeded} | retries: ${d.counters.retries}`;$('version').textContent='Expected model SHA-256: '+d.model_version}catch(e){$('health').textContent='Coordinator unavailable';$('counters').textContent='';$('version').textContent=''}}
-async function predict(){const started=performance.now();let status='network',d={};try{const r=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pixels:pixels.slice()}),signal:AbortSignal.timeout(5000)});status=r.status;d=await r.json();$('prediction').textContent=r.ok?d.prediction:'–';$('message').textContent=r.ok?`Served by ${d.worker_id}; ${d.attempts} attempt(s).`:JSON.stringify(d.detail)}catch(e){$('prediction').textContent='–';$('message').textContent=e.message}const tr=document.createElement('tr');[d.prediction??'–',d.worker_id??'–',d.attempts??d.detail?.attempts??'–',(performance.now()-started).toFixed(1)+' ms',status].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});$('history').prepend(tr);while($('history').children.length>20)$('history').lastChild.remove();await health()}
-async function run(n){$('predict').disabled=$('batch').disabled=true;try{for(let i=0;i<n;i++)await predict()}finally{$('predict').disabled=$('batch').disabled=false}}$('predict').onclick=()=>run(1);$('batch').onclick=()=>run(9);getSamples();health();setInterval(health,1000);
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fault-Tolerant Distributed AI inference System</title>
+  <style>
+    :root {
+      --bg: #f3f6f9;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #dce4ec;
+      --border-strong: #c5d1dd;
+      --text: #0f2233;
+      --muted: #526577;
+      --teal: #0f766e;
+      --teal-dark: #0b5c56;
+      --teal-soft: #e6f4f2;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --slate-bg: #eef2f6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    * { box-sizing: border-box; }
+    body { max-width: 1340px; margin: 0 auto; padding: 20px 20px 36px; }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(1.35rem, 2.6vw, 1.85rem); margin: 0 0 4px; letter-spacing: -0.02em; }
+    .subtitle { margin: 0; font-size: 0.92rem; color: var(--muted); }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .dot.ok { background: #16a34a; }
+    .dot.warn { background: #d97706; }
+
+    /* Buttons & Inputs */
+    button, select, .link-btn {
+      font: inherit;
+      font-size: 0.88rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 12px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.12s, border-color 0.12s, opacity 0.12s;
+    }
+    button:hover:not(:disabled), .link-btn:hover { background: var(--surface-muted); border-color: #94a3b8; }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    button:focus-visible, select:focus-visible, .link-btn:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+    button.primary { background: var(--teal); color: #fff; border-color: var(--teal); font-weight: 600; }
+    button.primary:hover:not(:disabled) { background: var(--teal-dark); border-color: var(--teal-dark); }
+    button.danger { color: var(--red); border-color: #fca5a5; background: #fff; font-weight: 600; }
+    button.danger:hover:not(:disabled) { background: #fef2f2; border-color: #ef4444; }
+    button.warning { color: var(--amber); border-color: #fcd34d; background: #fff; font-weight: 600; }
+    button.warning.active { background: var(--amber-bg); border-color: #f59e0b; }
+    button.warning:hover:not(:disabled) { background: #fffbeb; }
+    button.success { background: var(--green); color: #fff; border-color: var(--green); font-weight: 600; }
+    button.success:hover:not(:disabled) { background: #166534; }
+    button.sm { padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      min-width: 0;
+    }
+    h2 { font-size: 1.02rem; margin: 0 0 12px; font-weight: 700; color: var(--text); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .small { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card { padding: 14px 16px; }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .kpi-value { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .kpi-sub { font-size: 0.77rem; color: var(--muted); margin-top: 4px; }
+
+    /* Topology: Coordinator + Workers */
+    .topology-card { margin-bottom: 16px; }
+    .coordinator-box {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-muted);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .coord-title { display: flex; align-items: center; gap: 10px; font-size: 1.02rem; font-weight: 700; }
+    .coord-meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 5px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--slate-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .chip.teal { background: var(--teal-soft); color: var(--teal-dark); border-color: #99f6e4; }
+    .chip.green { background: var(--green-bg); color: var(--green); border-color: #86efac; }
+    .chip.red { background: var(--red-bg); color: var(--red); border-color: #fca5a5; }
+    .chip.amber { background: var(--amber-bg); color: var(--amber); border-color: #fcd34d; }
+
+    /* Live Load Balancer Data-Flow Stage */
+    .flow-stage {
+      margin: 14px 0;
+      background: #14181f;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 1px solid #262d3a;
+      border-radius: 12px;
+      padding: 10px 14px 12px;
+      color: #e2e8f0;
+    }
+    .flow-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .flow-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .flow-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .flow-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+    .flow-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .flow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .flow-pause-btn {
+      background: #1e2430;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .flow-pause-btn:hover:not(:disabled) {
+      background: #283142;
+      border-color: #475569;
+    }
+    .flow-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      max-height: 268px;
+    }
+
+    .workers-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .workers-grid[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .workers-grid[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .workers-grid[data-count="1"] { grid-template-columns: 1fr; }
+    .worker-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .worker-card.is-offline { border-color: #fca5a5; background: #fffafa; }
+    .worker-card.is-slow { border-color: #fcd34d; background: #fffdf7; }
+
+    .worker-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .worker-id-wrap { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.02rem; }
+    .worker-details { display: grid; gap: 5px; font-size: 0.82rem; }
+    .detail-row { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+    .detail-row strong { color: var(--text); font-weight: 600; }
+    .reason-box {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      min-height: 28px;
+      overflow-wrap: anywhere;
+    }
+    .worker-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
+    .worker-actions .span-2 { grid-column: 1 / -1; }
+
+    /* Middle 2-column grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Pixel Grid & Inference */
+    .inference-wrap {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .pixels {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 2px;
+      width: 224px;
+      aspect-ratio: 1;
+      background: #94a3b8;
+      border: 3px solid #1e293b;
+      border-radius: 4px;
+      touch-action: none;
+    }
+    .pixels button { border: 0; border-radius: 0; padding: 0; min-width: 0; min-height: 0; cursor: crosshair; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+    .prediction-box {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+    .prediction-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .prediction-num { font-size: 2.7rem; font-weight: 800; color: var(--teal); line-height: 1; }
+    .prediction-num.err { color: var(--red); font-size: 2rem; }
+    #message { margin: 8px 0 0; font-size: 0.85rem; color: var(--text); min-height: 1.4em; overflow-wrap: anywhere; }
+
+    /* Load distribution bars */
+    .dist-list { display: grid; gap: 13px; margin: 8px 0 14px; }
+    .dist-item { display: grid; gap: 5px; }
+    .dist-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.86rem; }
+    .bar-track { height: 12px; background: var(--slate-bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; background: var(--teal); border-radius: 999px; transition: width 0.25s ease; min-width: 0; }
+    .bar-fill.offline { background: #cbd5e1; }
+
+    /* Bottom grid: Events + Requests */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 16px;
+    }
+    .events-list {
+      max-height: 290px;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+      align-content: start;
+    }
+    .event-row {
+      font-size: 0.81rem;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .event-row.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .event-row.warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .event-row.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .event-time { font-size: 0.75rem; opacity: 0.82; white-space: nowrap; }
+
+    .table-wrap { max-height: 290px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--surface); color: var(--muted); font-weight: 700; font-size: 0.76rem; text-transform: uppercase; }
+
+    @media (max-width: 1120px) {
+      .workers-grid, .workers-grid[data-count="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .main-grid, .bottom-grid { grid-template-columns: 1fr; }
+      .inference-wrap { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .workers-grid, .workers-grid[data-count="3"], .workers-grid[data-count="2"] { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Fault-Tolerant Distributed AI Inference System</h1>
+      <p class="subtitle">Distributed AI inference • Independent HTTP model replicas • Live health, load balancing &amp; failover</p>
+    </div>
+    <div class="topbar-actions">
+      <span class="mode-pill" id="modePill"><span class="dot" id="modeDot"></span><span id="modeText">Connecting…</span></span>
+      <button type="button" id="resetBtn" title="Clear dashboard counters, bars and event history">Reset Metrics</button>
+      <a class="link-btn" href="/docs" target="_blank" rel="noopener">API Docs</a>
+    </div>
+  </header>
+
+  <section class="kpi-grid" aria-label="System summary">
+    <div class="card kpi-card">
+      <div class="kpi-label">Model Accuracy</div>
+      <div class="kpi-value" id="kpiAccuracy">–</div>
+      <div class="kpi-sub" id="kpiModelInfo">Loading model metadata…</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-label">Available Workers</div>
+      <div class="kpi-value" id="kpiWorkers">–</div>
+      <div class="kpi-sub" id="kpiWorkersSub">Probing replicas…</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-label">Successful Requests</div>
+      <div class="kpi-value" id="kpiRequests">0 / 0</div>
+      <div class="kpi-sub" id="kpiRequestsSub">0 failed • 0 retries • 0 attempts</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-label">Coordinator Fault Budget</div>
+      <div class="kpi-value" id="kpiTimeouts">1.0s / 3.0s</div>
+      <div class="kpi-sub" id="kpiTimeoutsSub">Attempt / Total timeout • max 4 attempts</div>
+    </div>
+  </section>
+
+  <section class="card topology-card">
+    <div class="coordinator-box">
+      <div>
+        <div class="coord-title">
+          <span id="coordTitle">Coordinator :8000</span>
+          <span class="chip teal" id="routingChip">Random Load Balancing</span>
+        </div>
+        <div class="coord-meta">
+          <span class="small" id="coordMetaText">Random replica selection · Health monitoring (1s) · Bounded retry</span>
+          <span class="chip mono" id="expectedShaChip" title="">SHA-256: –</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="danger sm" id="stopAllBtn" disabled>Crash All (Test 503)</button>
+        <button type="button" class="success sm" id="startAllBtn" disabled>Start All Workers</button>
+      </div>
+    </div>
+
+    <div class="flow-stage" aria-label="Live load balancer routing diagram">
+      <div class="flow-header">
+        <span class="flow-title">Live Load Balancer Data Flow</span>
+        <div class="flow-controls">
+          <div class="flow-legend">
+            <span class="flow-legend-item"><span class="flow-dot" style="background:#fb923c"></span>Client traffic</span>
+            <span class="flow-legend-item"><span class="flow-dot" style="background:#4ade80"></span>Active route</span>
+            <span class="flow-legend-item"><span class="flow-dot" style="background:#f87171"></span>Offline / 503</span>
+          </div>
+          <button type="button" class="flow-pause-btn" id="flowPauseBtn" title="Pause or resume data flow animation">Pause flow</button>
+        </div>
+      </div>
+      <svg id="flowSvg" class="flow-svg" viewBox="0 0 920 264" role="img" aria-label="Clients to Load Balancer to Worker Replicas flow diagram"></svg>
+    </div>
+
+    <div class="workers-grid" id="workersGrid">
+      <div class="small">Connecting to coordinator…</div>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <section class="card">
+      <h2>AI Inference (8 × 8 Handwritten Digit)</h2>
+      <div class="row" style="margin-top:0">
+        <label for="sample" class="small" style="font-weight:600;color:var(--text)">Held-out sample</label>
+        <select id="sample" style="flex:1;min-width:160px"><option>Loading…</option></select>
+        <button type="button" id="loadBtn">Load</button>
+        <button type="button" id="clearBtn">Clear</button>
+      </div>
+      <div class="inference-wrap">
+        <div>
+          <div id="pixels" class="pixels" aria-label="Editable 8 by 8 digit grid"></div>
+          <p class="small" style="margin:8px 0 2px">Drag to draw (intensity 16) • Shift-click to erase</p>
+          <p id="truth" class="small" style="margin:0;font-weight:600;color:var(--text)">True label: unknown</p>
+        </div>
+        <div>
+          <div class="row" style="margin-top:0">
+            <button type="button" class="primary" id="predictBtn">Predict digit</button>
+            <button type="button" id="batchBtn">Send 12 requests (Parallel)</button>
+          </div>
+          <div class="prediction-box">
+            <div class="prediction-top">
+              <div>
+                <div class="small">Prediction</div>
+                <div id="prediction" class="prediction-num">–</div>
+              </div>
+              <span class="chip" id="predBadge">Ready</span>
+            </div>
+            <p id="message" role="status" aria-live="polite">Submit a prediction or send 12 parallel requests to observe random load distribution and failover.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Load Distribution Across Replicas</h2>
+      <div class="dist-list" id="distList">
+        <div class="small">Waiting for worker data…</div>
+      </div>
+      <div class="reason-box" id="routingNote">
+        Requests are randomly distributed across all online worker replicas. If any replica goes offline, the remaining online replicas automatically handle the workload.
+      </div>
+    </section>
+  </div>
+
+  <div class="bottom-grid">
+    <section class="card">
+      <h2>Live System Events</h2>
+      <div class="events-list" id="eventsList">
+        <div class="small">No events recorded yet.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Recent Requests</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Pred</th>
+              <th>True</th>
+              <th>Worker</th>
+              <th>Attempts</th>
+              <th>Latency</th>
+              <th>HTTP</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+
+    let pixels = Array(64).fill(0);
+    let samples = [];
+    let truth = null;
+    let drawing = false;
+    let latestState = null;
+    const pendingWorkers = new Set();
+    const trueLabelByReqId = new Map();
+
+    function makeReqId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replaceAll('-', '');
+      return Math.random().toString(16).slice(2) + Date.now().toString(16);
+    }
+
+    function shortSha(sha) {
+      if (!sha) return 'Offline';
+      return sha.slice(0, 10) + '…' + sha.slice(-4);
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '–';
+      const idx = iso.indexOf('T');
+      if (idx === -1) return iso;
+      return iso.slice(idx + 1, idx + 13);
+    }
+
+    // Pixel Grid Setup
+    function repaint() {
+      Array.from($('pixels').children).forEach((b, i) => {
+        const v = Math.round(pixels[i] * 255 / 16);
+        b.style.background = `rgb(${v},${v},${v})`;
+        b.setAttribute('aria-label', `Pixel ${i + 1}: ${pixels[i]}`);
+      });
+      $('truth').textContent = 'True label: ' + (truth === null ? 'unknown (custom drawing)' : truth);
+    }
+
+    function paint(i, erase) {
+      pixels[i] = erase ? 0 : 16;
+      truth = null;
+      repaint();
+    }
+
+    for (let i = 0; i < 64; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.addEventListener('pointerdown', e => { e.preventDefault(); drawing = true; paint(i, e.shiftKey); });
+      b.addEventListener('pointerenter', e => { if (drawing) paint(i, e.shiftKey); });
+      b.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); paint(i, pixels[i] > 0); }
+      });
+      $('pixels').append(b);
+    }
+    window.addEventListener('pointerup', () => drawing = false);
+    window.addEventListener('pointercancel', () => drawing = false);
+    repaint();
+
+    function loadSample() {
+      const s = samples[Number($('sample').value)];
+      if (!s) return;
+      pixels = s.pixels.slice();
+      truth = s.label;
+      repaint();
+    }
+    $('loadBtn').onclick = loadSample;
+    $('clearBtn').onclick = () => { pixels.fill(0); truth = null; repaint(); };
+
+    async function getSamples() {
+      try {
+        const r = await fetch('/demo/samples');
+        if (!r.ok) throw Error('Sample data not found; run export_data.py');
+        const text = await r.text();
+        samples = text.trim().split(/\r?\n/).slice(1).map(line => {
+          const a = line.split(',').map(Number);
+          return { label: a[1], pixels: a.slice(2) };
+        });
+        $('sample').replaceChildren();
+        samples.forEach((s, i) => {
+          const o = document.createElement('option');
+          o.value = i;
+          o.textContent = `#${i} — label ${s.label}`;
+          $('sample').append(o);
+        });
+        loadSample();
+      } catch (e) {
+        $('sample').replaceChildren();
+        $('message').textContent = e.message;
+      }
+    }
+
+    // Control Actions
+    async function workerAction(workerId, action, body = {}) {
+      pendingWorkers.add(workerId);
+      if (latestState) renderState(latestState);
+      try {
+        const r = await fetch(`/control/workers/${encodeURIComponent(workerId)}/${action}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(15000)
+        });
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          $('message').textContent = `Control action failed: ${err.detail || r.status}`;
+        }
+      } catch (e) {
+        $('message').textContent = `Control action error: ${e.message}`;
+      } finally {
+        pendingWorkers.delete(workerId);
+        await refreshState();
+      }
+    }
+
+    async function clusterAction(action, body = {}) {
+      $('stopAllBtn').disabled = true;
+      $('startAllBtn').disabled = true;
+      try {
+        const r = await fetch(`/control/workers/${action}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(20000)
+        });
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          $('message').textContent = `Cluster action failed: ${err.detail || r.status}`;
+        }
+      } catch (e) {
+        $('message').textContent = `Cluster action error: ${e.message}`;
+      } finally {
+        await refreshState();
+      }
+    }
+
+    $('stopAllBtn').onclick = () => clusterAction('stop-all', { crash: true });
+    $('startAllBtn').onclick = () => clusterAction('start-all', {});
+    $('resetBtn').onclick = async () => {
+      await fetch('/control/reset', { method: 'POST' });
+      trueLabelByReqId.clear();
+      prevServedByWorker.clear();
+      $('prediction').textContent = '–';
+      $('prediction').className = 'prediction-num';
+      $('predBadge').className = 'chip';
+      $('predBadge').textContent = 'Ready';
+      $('message').textContent = 'Metrics and event history cleared.';
+      await refreshState();
+    };
+
+    // Live Load Balancer Data-Flow Diagram
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const WORKER_COLORS = ['#7dd3fc', '#2dd4bf', '#c084fc', '#34d399'];
+    let flowKey = '';
+    let flowPaused = false;
+    let flowRouting = 'random';
+    let flowRrIndex = 0;
+    let flowClientPath = null;
+    let flowRoutingLabel = null;
+    let flowLbOuterRect = null;
+    let flowWorkers = [];
+    let flowParticlesGroup = null;
+    let flowClientParticles = [];
+    let flowBranchParticles = [];
+    let flowDropParticles = [];
+    let flowLastTs = 0;
+    let flowSpawnAccum = 0;
+    const prevServedByWorker = new Map();
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    $('flowPauseBtn').onclick = () => {
+      flowPaused = !flowPaused;
+      $('flowPauseBtn').textContent = flowPaused ? 'Resume flow' : 'Pause flow';
+    };
+
+    function spawnBranchParticle(target, burst = false) {
+      if (!target || !target.online || !flowParticlesGroup) return;
+      const circle = svgEl('circle', {
+        r: burst ? 5.5 : 4.2,
+        fill: burst ? '#ffffff' : target.color,
+        stroke: target.color,
+        'stroke-width': burst ? 2.2 : 0,
+        filter: 'url(#flowGlow)',
+        opacity: '0.96',
+      });
+      flowParticlesGroup.append(circle);
+      flowBranchParticles.push({
+        el: circle,
+        worker: target,
+        t: 0,
+        speed: burst ? 1.55 : 1.15,
+      });
+    }
+
+    function spawnClientParticle() {
+      if (!flowClientPath || !flowParticlesGroup) return;
+      const circle = svgEl('circle', {
+        r: 4.2,
+        fill: '#fb923c',
+        filter: 'url(#flowGlow)',
+        opacity: '0.95',
+      });
+      flowParticlesGroup.append(circle);
+      flowClientParticles.push({ el: circle, t: 0, speed: 1.4 });
+    }
+
+    function spawnDropParticle() {
+      if (!flowParticlesGroup) return;
+      const circle = svgEl('circle', {
+        cx: 350,
+        cy: 178,
+        r: 4.5,
+        fill: '#f87171',
+        opacity: '0.95',
+      });
+      flowParticlesGroup.append(circle);
+      flowDropParticles.push({ el: circle, y: 178, opacity: 0.95 });
+    }
+
+    function initFlowDiagram(workers) {
+      const svg = $('flowSvg');
+      if (!svg) return;
+      svg.replaceChildren();
+      flowClientParticles = [];
+      flowBranchParticles = [];
+      flowDropParticles = [];
+      flowWorkers = [];
+
+      const count = workers.length;
+      if (!count) return;
+
+      const H = 264;
+      const cyMid = H / 2;
+
+      const defs = svgEl('defs');
+      const filter = svgEl('filter', { id: 'flowGlow', x: '-40%', y: '-40%', width: '180%', height: '180%' });
+      filter.append(svgEl('feGaussianBlur', { stdDeviation: '2.2', result: 'blur' }));
+      const merge = svgEl('feMerge');
+      merge.append(svgEl('feMergeNode', { in: 'blur' }));
+      merge.append(svgEl('feMergeNode', { in: 'SourceGraphic' }));
+      filter.append(merge);
+      defs.append(filter);
+      svg.append(defs);
+
+      // Client -> Load Balancer path
+      flowClientPath = svgEl('path', {
+        d: `M 124 ${cyMid} L 304 ${cyMid}`,
+        fill: 'none',
+        stroke: '#9a3412',
+        'stroke-width': 2.2,
+        'stroke-dasharray': '7 6',
+      });
+      svg.append(flowClientPath);
+
+      const branchesGroup = svgEl('g');
+      svg.append(branchesGroup);
+
+      // Clients node (left)
+      const clientGroup = svgEl('g');
+      clientGroup.append(svgEl('rect', {
+        x: 36, y: cyMid - 29, width: 88, height: 58, rx: 10,
+        fill: '#1b2029', stroke: '#f97316', 'stroke-width': 2,
+      }));
+      // List icon inside Clients node
+      [cyMid - 12, cyMid, cyMid + 12].forEach(iy => {
+        clientGroup.append(svgEl('circle', { cx: 58, cy: iy, r: 2.5, fill: '#fb923c' }));
+        clientGroup.append(svgEl('line', {
+          x1: 68, y1: iy, x2: 102, y2: iy,
+          stroke: '#94a3b8', 'stroke-width': 2.8, 'stroke-linecap': 'round',
+        }));
+      });
+      const clientLbl = svgEl('text', {
+        x: 80, y: cyMid + 48, 'text-anchor': 'middle',
+        fill: '#94a3b8', 'font-size': 12.5, 'font-weight': 600,
+      });
+      clientLbl.textContent = 'Clients';
+      clientGroup.append(clientLbl);
+      svg.append(clientGroup);
+
+      // Load balancer node (center)
+      const lbGroup = svgEl('g');
+      const lbTitle = svgEl('text', {
+        x: 350, y: cyMid - 58, 'text-anchor': 'middle',
+        fill: '#cbd5e1', 'font-size': 13, 'font-weight': 600,
+      });
+      lbTitle.textContent = 'Load balancer';
+      lbGroup.append(lbTitle);
+
+      flowLbOuterRect = svgEl('rect', {
+        x: 300, y: cyMid - 49, width: 100, height: 98, rx: 14,
+        fill: 'none', stroke: 'rgba(147, 197, 253, 0.25)', 'stroke-width': 2,
+      });
+      lbGroup.append(flowLbOuterRect);
+      lbGroup.append(svgEl('rect', {
+        x: 306, y: cyMid - 43, width: 88, height: 86, rx: 11,
+        fill: '#181e28', stroke: '#93c5fd', 'stroke-width': 2,
+      }));
+      // Source orange dot inside LB
+      lbGroup.append(svgEl('circle', { cx: 325, cy: cyMid, r: 4, fill: '#f97316' }));
+
+      flowRoutingLabel = svgEl('text', {
+        x: 350, y: cyMid + 65, 'text-anchor': 'middle',
+        fill: '#7dd3fc', 'font-size': 12.5, 'font-weight': 600,
+      });
+      flowRoutingLabel.textContent = 'Random';
+      lbGroup.append(flowRoutingLabel);
+      svg.append(lbGroup);
+
+      flowParticlesGroup = svgEl('g');
+      svg.append(flowParticlesGroup);
+
+      const nodesGroup = svgEl('g');
+      svg.append(nodesGroup);
+
+      // Compute worker node vertical layout
+      const boxH = 48;
+      const gap = count <= 3 ? 16 : 12;
+      const totalH = count * boxH + (count - 1) * gap;
+      const topY = (H - totalH) / 2;
+
+      workers.forEach((w, idx) => {
+        const color = WORKER_COLORS[idx % WORKER_COLORS.length];
+        const wy = topY + idx * (boxH + gap);
+        const wcy = wy + boxH / 2;
+
+        // Inner LB branch icon line + dot
+        const lbEndY = cyMid + (idx - (count - 1) / 2) * (count > 3 ? 14 : 17);
+        const lbInnerLine = svgEl('path', {
+          d: `M 329 ${cyMid} C 348 ${cyMid}, 352 ${lbEndY}, 372 ${lbEndY}`,
+          fill: 'none', stroke: color, 'stroke-width': 1.8, opacity: '0.85',
+        });
+        const lbInnerDot = svgEl('circle', { cx: 374, cy: lbEndY, r: 3.3, fill: color });
+        lbGroup.append(lbInnerLine, lbInnerDot);
+
+        // Curved path from LB to Worker
+        const branchPath = svgEl('path', {
+          d: `M 394 ${cyMid} C 504 ${cyMid}, 526 ${wcy}, 638 ${wcy}`,
+          fill: 'none',
+          stroke: color,
+          'stroke-width': 2.2,
+          opacity: '0.78',
+        });
+        branchesGroup.append(branchPath);
+
+        const len = branchPath.getTotalLength();
+        const midPt = branchPath.getPointAtLength(len * 0.5);
+
+        // Offline (X) marker on the curve
+        const xBadge = svgEl('g', {
+          transform: `translate(${midPt.x.toFixed(1)}, ${midPt.y.toFixed(1)})`,
+          style: 'display:none',
+        });
+        xBadge.append(svgEl('circle', {
+          cx: 0, cy: 0, r: 10.5,
+          fill: '#181d25', stroke: '#fca5a5', 'stroke-width': 1.8,
+        }));
+        xBadge.append(svgEl('path', {
+          d: 'M -4.2 -4.2 L 4.2 4.2 M 4.2 -4.2 L -4.2 4.2',
+          stroke: '#fca5a5', 'stroke-width': 1.9, 'stroke-linecap': 'round',
+        }));
+        branchesGroup.append(xBadge);
+
+        // Worker card node on right
+        const nodeGroup = svgEl('g');
+        const boxRect = svgEl('rect', {
+          x: 638, y: wy, width: 244, height: boxH, rx: 9,
+          fill: '#181e28', stroke: color, 'stroke-width': 1.8,
+        });
+        const statusDot = svgEl('circle', {
+          cx: 656, cy: wy + 17, r: 4.2, fill: '#4ade80',
+        });
+        const titleTxt = svgEl('text', {
+          x: 669, y: wy + 20.5, fill: '#f1f5f9', 'font-size': 13, 'font-weight': 700,
+        });
+        titleTxt.textContent = `${w.worker_id} · Replica ${w.replica}`;
+
+        const portTxt = svgEl('text', {
+          x: 868, y: wy + 20.5, 'text-anchor': 'end',
+          fill: '#64748b', 'font-size': 11.5, 'font-family': 'ui-monospace, monospace',
+        });
+        portTxt.textContent = ':' + (w.port || '–');
+
+        const subTxt = svgEl('text', {
+          x: 669, y: wy + 38, fill: '#94a3b8', 'font-size': 11.5, 'font-weight': 500,
+        });
+        subTxt.textContent = 'Online';
+
+        nodeGroup.append(boxRect, statusDot, titleTxt, portTxt, subTxt);
+        nodesGroup.append(nodeGroup);
+
+        flowWorkers.push({
+          workerId: w.worker_id,
+          replica: w.replica,
+          color,
+          online: true,
+          pathEl: branchPath,
+          pathLen: len,
+          xBadge,
+          lbInnerLine,
+          lbInnerDot,
+          boxRect,
+          statusDot,
+          subTxt,
+          flashUntil: 0,
+        });
+      });
+    }
+
+    function updateFlowDiagram(d) {
+      const workers = d.workers || [];
+      const key = workers.map(w => `${w.worker_id}:${w.replica}`).join(',');
+      if (key !== flowKey) {
+        flowKey = key;
+        initFlowDiagram(workers);
+      }
+      flowRouting = d.routing || 'random';
+
+      let onlineCount = 0;
+      const now = performance.now();
+
+      workers.forEach((w, idx) => {
+        const fw = flowWorkers[idx];
+        if (!fw) return;
+
+        const stopped = w.process_running === false;
+        const online = !stopped && Boolean(w.healthy);
+        const slow = online && (w.delay || 0) > 0;
+        fw.online = online;
+        if (online) onlineCount++;
+
+        const served = w.requests_served || 0;
+        if (prevServedByWorker.has(w.worker_id)) {
+          const delta = served - prevServedByWorker.get(w.worker_id);
+          if (delta > 0 && online) {
+            const bursts = Math.min(delta, 6);
+            for (let b = 0; b < bursts; b++) {
+              setTimeout(() => spawnBranchParticle(fw, true), b * 65);
+            }
+            fw.flashUntil = now + 500;
+          }
+        }
+        prevServedByWorker.set(w.worker_id, served);
+
+        if (online) {
+          fw.pathEl.setAttribute('stroke', slow ? '#fbbf24' : fw.color);
+          fw.pathEl.removeAttribute('stroke-dasharray');
+          fw.pathEl.setAttribute('opacity', '0.82');
+          fw.xBadge.style.display = 'none';
+          fw.lbInnerLine.setAttribute('stroke', slow ? '#fbbf24' : fw.color);
+          fw.lbInnerDot.setAttribute('fill', slow ? '#fbbf24' : fw.color);
+          fw.boxRect.setAttribute('stroke', slow ? '#fbbf24' : fw.color);
+          fw.boxRect.setAttribute('fill', '#181e28');
+          fw.statusDot.setAttribute('fill', slow ? '#fbbf24' : '#4ade80');
+          fw.subTxt.setAttribute('fill', slow ? '#fcd34d' : '#94a3b8');
+          fw.subTxt.textContent = slow
+            ? `Slow (+${Number(w.delay).toFixed(1)}s) · ${served} served`
+            : `Online · ${served} served`;
+        } else {
+          fw.pathEl.setAttribute('stroke', '#f87171');
+          fw.pathEl.setAttribute('stroke-dasharray', '6 6');
+          fw.pathEl.setAttribute('opacity', '0.45');
+          fw.xBadge.style.display = 'inline';
+          fw.lbInnerLine.setAttribute('stroke', '#f87171');
+          fw.lbInnerDot.setAttribute('fill', '#f87171');
+          fw.boxRect.setAttribute('stroke', '#f87171');
+          fw.boxRect.setAttribute('fill', '#22181c');
+          fw.statusDot.setAttribute('fill', '#f87171');
+          fw.subTxt.setAttribute('fill', '#fca5a5');
+          fw.subTxt.textContent = stopped ? `Stopped · ${served} served` : `Offline · ${served} served`;
+        }
+      });
+
+      if (flowRoutingLabel) {
+        if (onlineCount === 0) {
+          flowRoutingLabel.textContent = 'All offline (503)';
+          flowRoutingLabel.setAttribute('fill', '#fca5a5');
+          if (flowLbOuterRect) flowLbOuterRect.setAttribute('stroke', 'rgba(248, 113, 113, 0.35)');
+        } else {
+          flowRoutingLabel.textContent = flowRouting === 'round-robin' ? 'Round robin' : 'Random';
+          flowRoutingLabel.setAttribute('fill', '#7dd3fc');
+          if (flowLbOuterRect) flowLbOuterRect.setAttribute('stroke', 'rgba(147, 197, 253, 0.25)');
+        }
+      }
+    }
+
+    function animateFlow(ts) {
+      if (!flowLastTs) flowLastTs = ts;
+      const dt = Math.min(0.05, (ts - flowLastTs) / 1000);
+      flowLastTs = ts;
+
+      if (!flowPaused && flowWorkers.length > 0) {
+        flowSpawnAccum += dt;
+        if (flowSpawnAccum >= 0.42) {
+          flowSpawnAccum = 0;
+          spawnClientParticle();
+        }
+
+        const clientLen = flowClientPath ? flowClientPath.getTotalLength() : 0;
+        const nextClients = [];
+        for (const p of flowClientParticles) {
+          p.t += dt * p.speed;
+          if (p.t >= 1) {
+            p.el.remove();
+            const healthy = flowWorkers.filter(fw => fw.online);
+            if (healthy.length > 0) {
+              let chosen;
+              if (flowRouting === 'round-robin') {
+                chosen = healthy[flowRrIndex % healthy.length];
+                flowRrIndex = (flowRrIndex + 1) % healthy.length;
+              } else {
+                chosen = healthy[Math.floor(Math.random() * healthy.length)];
+              }
+              spawnBranchParticle(chosen, false);
+            } else {
+              spawnDropParticle();
+            }
+          } else {
+            if (clientLen > 0) {
+              const pt = flowClientPath.getPointAtLength(p.t * clientLen);
+              p.el.setAttribute('cx', pt.x.toFixed(1));
+              p.el.setAttribute('cy', pt.y.toFixed(1));
+            }
+            nextClients.push(p);
+          }
+        }
+        flowClientParticles = nextClients;
+
+        const nextBranches = [];
+        for (const p of flowBranchParticles) {
+          p.t += dt * p.speed;
+          if (!p.worker.online || p.t >= 1) {
+            p.el.remove();
+          } else {
+            const pt = p.worker.pathEl.getPointAtLength(p.t * p.worker.pathLen);
+            p.el.setAttribute('cx', pt.x.toFixed(1));
+            p.el.setAttribute('cy', pt.y.toFixed(1));
+            nextBranches.push(p);
+          }
+        }
+        flowBranchParticles = nextBranches;
+
+        const nextDrops = [];
+        for (const p of flowDropParticles) {
+          p.y += dt * 72;
+          p.opacity -= dt * 1.45;
+          if (p.opacity <= 0) {
+            p.el.remove();
+          } else {
+            p.el.setAttribute('cy', p.y.toFixed(1));
+            p.el.setAttribute('opacity', p.opacity.toFixed(2));
+            nextDrops.push(p);
+          }
+        }
+        flowDropParticles = nextDrops;
+      }
+
+      // Highlight nodes briefly on real inference bursts
+      for (const fw of flowWorkers) {
+        if (fw.online) {
+          fw.boxRect.setAttribute('stroke-width', ts < fw.flashUntil ? '3' : '1.8');
+        } else {
+          fw.boxRect.setAttribute('stroke-width', '1.8');
+        }
+      }
+
+      requestAnimationFrame(animateFlow);
+    }
+    requestAnimationFrame(animateFlow);
+
+    // Rendering
+    function makeChip(text, cls = '') {
+      const span = document.createElement('span');
+      span.className = 'chip' + (cls ? ' ' + cls : '');
+      span.textContent = text;
+      return span;
+    }
+
+    function renderWorkers(d) {
+      const grid = $('workersGrid');
+      grid.replaceChildren();
+      grid.dataset.count = String(d.workers.length);
+      const managed = Boolean(d.control_managed);
+
+      d.workers.forEach(w => {
+        const isStopped = w.process_running === false;
+        const isOffline = isStopped || !w.healthy;
+        const isSlow = !isOffline && (w.delay || 0) > 0;
+        const busy = pendingWorkers.has(w.worker_id);
+
+        const card = document.createElement('div');
+        card.className = 'worker-card'
+          + (isOffline ? ' is-offline' : isSlow ? ' is-slow' : '');
+
+        // Header
+        const head = document.createElement('div');
+        head.className = 'worker-head';
+        const left = document.createElement('div');
+        left.className = 'worker-id-wrap';
+        left.textContent = `${w.worker_id}`;
+        const portChip = makeChip(':' + (w.port || '–'));
+        left.append(portChip);
+
+        let badge;
+        if (isStopped) badge = makeChip('Stopped', 'red');
+        else if (!w.healthy && w.version_match === false) badge = makeChip('Version Mismatch', 'red');
+        else if (!w.healthy) badge = makeChip('Offline', 'red');
+        else if (isSlow) badge = makeChip(`Slow (+${Number(w.delay).toFixed(1)}s)`, 'amber');
+        else badge = makeChip('Running', 'green');
+
+        head.append(left, badge);
+
+        // Details
+        const details = document.createElement('div');
+        details.className = 'worker-details';
+
+        const rows = [
+          ['Model Replica', `Replica ${w.replica}`],
+          ['Process', w.pid ? `Running (PID ${w.pid})` : (isStopped ? 'Stopped (not running)' : (w.healthy ? 'External process' : 'Unreachable'))],
+          ['Model SHA-256', w.reported_version ? `${shortSha(w.reported_version)} (${w.version_match ? 'Match' : 'Mismatch'})` : 'Offline'],
+          ['Served / Delay', `${w.requests_served} req(s) • ${Number(w.delay || 0).toFixed(1)}s`],
+        ];
+        rows.forEach(([k, v]) => {
+          const r = document.createElement('div');
+          r.className = 'detail-row';
+          const lbl = document.createElement('span');
+          lbl.textContent = k;
+          const val = document.createElement('strong');
+          val.textContent = v;
+          if (k === 'Model SHA-256' && w.reported_version) {
+            val.className = 'mono';
+            val.title = w.reported_version;
+          }
+          r.append(lbl, val);
+          details.append(r);
+        });
+
+        const reason = document.createElement('div');
+        reason.className = 'reason-box mono';
+        reason.textContent = isStopped ? 'Process stopped — not running' : (w.reason || '–');
+
+        // Actions
+        const actions = document.createElement('div');
+        actions.className = 'worker-actions';
+
+        if (isStopped) {
+          const startBtn = document.createElement('button');
+          startBtn.type = 'button';
+          startBtn.className = 'success sm span-2';
+          startBtn.textContent = busy ? 'Starting…' : `Restart ${w.worker_id}`;
+          startBtn.disabled = !managed || busy;
+          if (!managed) startBtn.title = 'Start via python cluster.py to control processes from the GUI';
+          startBtn.onclick = () => workerAction(w.worker_id, 'start');
+          actions.append(startBtn);
+        } else {
+          const stopBtn = document.createElement('button');
+          stopBtn.type = 'button';
+          stopBtn.className = 'sm';
+          stopBtn.textContent = busy ? 'Stopping…' : 'Stop (Graceful)';
+          stopBtn.disabled = !managed || busy;
+          if (!managed) stopBtn.title = 'Start via python cluster.py to stop processes from the GUI';
+          stopBtn.onclick = () => workerAction(w.worker_id, 'stop', { crash: false });
+
+          const crashBtn = document.createElement('button');
+          crashBtn.type = 'button';
+          crashBtn.className = 'danger sm';
+          crashBtn.textContent = busy ? 'Killing…' : 'Crash (SIGKILL)';
+          crashBtn.disabled = !managed || busy;
+          if (!managed) crashBtn.title = 'Start via python cluster.py to crash processes from the GUI';
+          crashBtn.onclick = () => workerAction(w.worker_id, 'stop', { crash: true });
+
+          const delayBtn = document.createElement('button');
+          delayBtn.type = 'button';
+          const hasDelay = (w.delay || 0) > 0;
+          delayBtn.className = 'warning sm span-2' + (hasDelay ? ' active' : '');
+          delayBtn.textContent = hasDelay ? `Clear delay (${Number(w.delay).toFixed(1)}s → 0s)` : 'Simulate delay (+1.5s)';
+          delayBtn.disabled = busy || !w.healthy;
+          delayBtn.onclick = () => workerAction(w.worker_id, 'delay', { delay: hasDelay ? 0.0 : 1.5 });
+
+          actions.append(stopBtn, crashBtn, delayBtn);
+        }
+
+        card.append(head, details, reason, actions);
+        grid.append(card);
+      });
+    }
+
+    function renderDistribution(d) {
+      const list = $('distList');
+      list.replaceChildren();
+      const maxCount = Math.max(1, ...d.workers.map(w => w.requests_served || 0));
+      const totalServed = d.workers.reduce((acc, w) => acc + (w.requests_served || 0), 0);
+
+      d.workers.forEach(w => {
+        const count = w.requests_served || 0;
+        const pct = totalServed > 0 ? ((count / totalServed) * 100).toFixed(1) : '0.0';
+        const width = totalServed > 0 ? (count / maxCount) * 100 : 0;
+        const offline = w.process_running === false || !w.healthy;
+
+        const item = document.createElement('div');
+        item.className = 'dist-item';
+
+        const head = document.createElement('div');
+        head.className = 'dist-head';
+        const left = document.createElement('span');
+        const nameEl = document.createElement('strong');
+        nameEl.textContent = `${w.worker_id} (Replica ${w.replica})`;
+        left.append(nameEl);
+        if (offline) {
+          left.append(' ', makeChip('Offline', 'red'));
+        } else if ((w.delay || 0) > 0) {
+          left.append(' ', makeChip(`+${Number(w.delay).toFixed(1)}s`, 'amber'));
+        }
+        const right = document.createElement('span');
+        right.className = 'mono';
+        right.textContent = `${count} (${pct}%)`;
+        head.append(left, right);
+
+        const track = document.createElement('div');
+        track.className = 'bar-track';
+        const fill = document.createElement('div');
+        fill.className = 'bar-fill' + (offline ? ' offline' : '');
+        fill.style.width = `${width}%`;
+        track.append(fill);
+
+        item.append(head, track);
+        list.append(item);
+      });
+
+      const onlineWorkers = d.workers.filter(w => w.healthy && w.process_running !== false).map(w => w.worker_id);
+      let note;
+      if (onlineWorkers.length === 0) {
+        note = 'All workers are currently offline — incoming prediction requests will return HTTP 503 (No usable worker).';
+      } else if (onlineWorkers.length === 1) {
+        note = `Only ${onlineWorkers[0]} is online — it automatically handles 100% of incoming prediction requests alone.`;
+      } else {
+        note = `Requests are randomly distributed across ${onlineWorkers.length} online replicas (${onlineWorkers.join(', ')}). If a replica fails or times out, requests automatically retry on another online replica.`;
+      }
+      $('routingNote').textContent = note;
+    }
+
+    function renderEvents(events) {
+      const list = $('eventsList');
+      list.replaceChildren();
+      if (!events || events.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'small';
+        empty.textContent = 'No system events yet.';
+        list.append(empty);
+        return;
+      }
+      events.forEach(ev => {
+        const row = document.createElement('div');
+        row.className = 'event-row ' + (ev.level || 'info');
+        const ts = document.createElement('span');
+        ts.className = 'event-time mono';
+        ts.textContent = fmtTime(ev.timestamp);
+        const msg = document.createElement('span');
+        msg.textContent = ev.message;
+        row.append(ts, msg);
+        list.append(row);
+      });
+    }
+
+    function renderHistory(requests) {
+      const body = $('historyBody');
+      body.replaceChildren();
+      if (!requests || requests.length === 0) return;
+      requests.forEach(r => {
+        const tr = document.createElement('tr');
+        const trueLbl = trueLabelByReqId.has(r.request_id) ? trueLabelByReqId.get(r.request_id) : null;
+        const cells = [
+          fmtTime(r.timestamp),
+          r.prediction ?? '–',
+          trueLbl === null ? '–' : trueLbl,
+          r.worker_id ? `${r.worker_id} (R${r.replica})` : 'None',
+          r.attempts ?? '–',
+          r.elapsed_ms !== undefined && r.elapsed_ms !== null ? `${Number(r.elapsed_ms).toFixed(1)} ms` : '–',
+          r.status,
+        ];
+        cells.forEach((val, idx) => {
+          const td = document.createElement('td');
+          if (idx === 0 || idx === 5) td.className = 'mono';
+          if (idx === 6) {
+            td.append(makeChip(String(val), val === 200 ? 'green' : 'red'));
+          } else {
+            td.textContent = String(val);
+          }
+          tr.append(td);
+        });
+        body.append(tr);
+      });
+    }
+
+    function renderState(d) {
+      latestState = d;
+      const managed = Boolean(d.control_managed);
+      $('modeDot').className = 'dot ' + (managed ? 'ok' : 'warn');
+      $('modeText').textContent = managed ? 'Managed Process Control (cluster.py)' : 'Manual Terminal Mode (Delay Control Only)';
+      $('stopAllBtn').disabled = !managed;
+      $('startAllBtn').disabled = !managed;
+
+      // KPIs
+      if (d.model_metrics && d.model_metrics.accuracy !== null && d.model_metrics.accuracy !== undefined) {
+        $('kpiAccuracy').textContent = (d.model_metrics.accuracy * 100).toFixed(1) + '%';
+        $('kpiModelInfo').textContent = `RBF SVC • ${d.model_metrics.train_count} train / ${d.model_metrics.test_count} test`;
+      } else {
+        $('kpiAccuracy').textContent = 'N/A';
+        $('kpiModelInfo').textContent = 'Run verify_artifacts.py for metrics';
+      }
+
+      const healthyCount = d.workers.filter(w => w.healthy && w.process_running !== false).length;
+      $('kpiWorkers').textContent = `${healthyCount} / ${d.workers.length}`;
+      $('kpiWorkersSub').textContent = healthyCount === d.workers.length
+        ? 'All model replicas healthy'
+        : (healthyCount === 0 ? 'All replicas offline (503 active)' : `${d.workers.length - healthyCount} replica(s) offline`);
+
+      const c = d.counters;
+      $('kpiRequests').textContent = `${c.succeeded} / ${c.requests}`;
+      $('kpiRequestsSub').textContent = `${c.failed} failed • ${c.retries} retries • ${c.attempts} attempts`;
+
+      const s = d.settings;
+      $('kpiTimeouts').textContent = `${s.attempt_timeout}s / ${s.total_timeout}s`;
+      $('kpiTimeoutsSub').textContent = `Attempt / Total • ${s.probe_timeout}s probe • max ${s.max_attempts} attempts`;
+
+      // Coordinator bar
+      $('coordTitle').textContent = `Coordinator :${d.coordinator_port || 8000}`;
+      const isRandom = d.routing !== 'round-robin';
+      $('routingChip').textContent = healthyCount === 0
+        ? 'No Online Workers (503)'
+        : (isRandom ? `Random Distribution (${healthyCount} online)` : 'Round-Robin Routing');
+      $('routingChip').className = 'chip ' + (healthyCount === 0 ? 'red' : 'teal');
+      $('coordMetaText').textContent = isRandom
+        ? `Random replica selection · Health monitoring (${s.health_interval}s) · Bounded retry`
+        : `Round-robin routing · Health monitoring (${s.health_interval}s) · Bounded retry`;
+      $('expectedShaChip').textContent = 'Expected SHA: ' + shortSha(d.model_version);
+      $('expectedShaChip').title = d.model_version;
+
+      updateFlowDiagram(d);
+      renderWorkers(d);
+      renderDistribution(d);
+      renderEvents(d.events);
+      renderHistory(d.recent_requests);
+    }
+
+    async function refreshState() {
+      try {
+        const r = await fetch('/demo/state', { signal: AbortSignal.timeout(2500) });
+        if (!r.ok) throw Error('Coordinator error ' + r.status);
+        const d = await r.json();
+        renderState(d);
+      } catch (e) {
+        $('modeDot').className = 'dot';
+        $('modeText').textContent = 'Coordinator Unavailable';
+      }
+    }
+
+    async function submitPrediction(updateUi = true) {
+      const reqId = makeReqId();
+      const submittedTruth = truth;
+      if (submittedTruth !== null) trueLabelByReqId.set(reqId, submittedTruth);
+      const started = performance.now();
+      let outcome = { ok: false, status: 'ERR', worker_id: null, prediction: null, attempts: 0 };
+      try {
+        const r = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ request_id: reqId, pixels: pixels.slice() }),
+          signal: AbortSignal.timeout(6000)
+        });
+        const elapsed = (performance.now() - started).toFixed(1);
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) {
+          outcome = { ok: true, status: r.status, worker_id: d.worker_id, prediction: d.prediction, attempts: d.attempts, elapsed, submittedTruth };
+          if (updateUi) {
+            $('prediction').textContent = d.prediction;
+            $('prediction').className = 'prediction-num';
+            if (submittedTruth !== null) {
+              const match = d.prediction === submittedTruth;
+              $('predBadge').className = 'chip ' + (match ? 'green' : 'amber');
+              $('predBadge').textContent = match ? 'Matches true label' : `Expected ${submittedTruth}`;
+            } else {
+              $('predBadge').className = 'chip teal';
+              $('predBadge').textContent = 'Custom drawing';
+            }
+            $('message').textContent = `Served by ${d.worker_id} • ${d.attempts} attempt(s) • ${elapsed} ms`;
+          }
+        } else {
+          outcome = { ok: false, status: r.status, worker_id: null, prediction: null, attempts: d.detail?.attempts ?? 0, elapsed, detail: d.detail };
+          if (updateUi) {
+            $('prediction').textContent = `HTTP ${r.status}`;
+            $('prediction').className = 'prediction-num err';
+            $('predBadge').className = 'chip red';
+            $('predBadge').textContent = 'Failed';
+            const msg = d.detail && d.detail.message ? d.detail.message : JSON.stringify(d.detail || d);
+            $('message').textContent = `${msg} (${d.detail?.attempts ?? 0} attempt(s), ${elapsed} ms)`;
+          }
+        }
+      } catch (e) {
+        if (updateUi) {
+          $('prediction').textContent = 'ERR';
+          $('prediction').className = 'prediction-num err';
+          $('predBadge').className = 'chip red';
+          $('predBadge').textContent = 'Network error';
+          $('message').textContent = e.message;
+        }
+      }
+      if (updateUi) await refreshState();
+      return outcome;
+    }
+
+    async function runBatch(n) {
+      $('predictBtn').disabled = true;
+      $('batchBtn').disabled = true;
+      const started = performance.now();
+      try {
+        if (n === 1) {
+          await submitPrediction(true);
+        } else {
+          const results = await Promise.all(Array.from({ length: n }, () => submitPrediction(false)));
+          const elapsed = (performance.now() - started).toFixed(1);
+          const ok = results.filter(r => r.ok);
+          const counts = {};
+          ok.forEach(r => { counts[r.worker_id] = (counts[r.worker_id] || 0) + 1; });
+          const summary = Object.entries(counts).sort().map(([k, v]) => `${k}: ${v}`).join(', ');
+          if (ok.length > 0) {
+            const sampleOk = ok[0];
+            $('prediction').textContent = sampleOk.prediction;
+            $('prediction').className = 'prediction-num';
+            $('predBadge').className = ok.length === n ? 'chip green' : 'chip amber';
+            $('predBadge').textContent = `${ok.length} / ${n} succeeded`;
+            $('message').textContent = `${n} parallel requests in ${elapsed} ms — distributed across ${summary || 'none'}`;
+          } else {
+            const errStatus = results[0]?.status ?? 503;
+            $('prediction').textContent = `HTTP ${errStatus}`;
+            $('prediction').className = 'prediction-num err';
+            $('predBadge').className = 'chip red';
+            $('predBadge').textContent = `0 / ${n} succeeded`;
+            $('message').textContent = `All ${n} parallel requests failed (HTTP ${errStatus}) in ${elapsed} ms`;
+          }
+          await refreshState();
+        }
+      } finally {
+        $('predictBtn').disabled = false;
+        $('batchBtn').disabled = false;
+      }
+    }
+
+    $('predictBtn').onclick = () => runBatch(1);
+    $('batchBtn').onclick = () => runBatch(12);
+
+    async function pollLoop() {
+      await refreshState();
+      setTimeout(pollLoop, 1000);
+    }
+
+    getSamples();
+    pollLoop();
+  </script>
+</body>
+</html>
