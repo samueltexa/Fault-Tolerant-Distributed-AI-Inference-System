@@ -7,26 +7,16 @@ This CPU-based academic project implements a trained handwritten-digit classifie
 
 ## 1. Architecture
 
-```mermaid
-flowchart TD
-  C[Client / browser / benchmark] -->|HTTP POST /predict| R[Coordinator :8000]
-  R -->|HTTP inference and health checks| W1[W1 :8001]
-  R -->|HTTP inference and health checks| W2[W2 :8002]
-  R -->|HTTP inference and health checks| W3[W3 :8003]
-  W1 --> M[Same trained model artifact]
-  W2 --> M
-  W3 --> M
-```
-
 Each worker loads its **own in-memory replica** of the same serialized model at startup. The coordinator checks SHA-256 model identity; it does not run the classifier. All processes use real TCP/HTTP requests even on localhost. They can run on separate hosts, but the included reference experiments were conducted on one host. The coordinator is a single point of failure and is not replicated.
+![System Architecture](images/Architecture.png)
 
 ## 2. Requirements and first run
 
 - Python **3.11–3.13** recommended; the included reference run used Python 3.13.5 and the pinned dependencies in `requirements.txt`. Other Python/OS combinations have not been validated here.
 - A CPU-only laptop or desktop; enough RAM for several small Python processes; TCP ports 8000–8003 (or a different contiguous range). Internet is needed to install packages if not cached. The digits dataset ships with scikit-learn; no external data download, account, GPU, API key, or paid service is required.
-- Extract the ZIP, then open a terminal in `02_Project_Files` (the folder containing `README.md`).
+- Extract the ZIP, then open a terminal in `Fault-Tolerant-Distributed-AI-Inference-System` (the folder containing `README.md`).
 
-Create a virtual environment:
+### 2.1 Create a virtual environment:
 
 ```bash
 python -m venv .venv
@@ -46,28 +36,115 @@ source .venv/bin/activate
 
 If activation is blocked, use `.venv\Scripts\python.exe` on Windows or `.venv/bin/python` on macOS/Linux in place of `python` in every command. On systems where `python` is not installed as an alias, use `python3` for creating the environment.
 
+### 2.2 Install dependencies, prepare the model, and run tests
 ```bash
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python train_model.py
-python export_data.py
-python verify_artifacts.py
-python -m pytest -q
+python -m pip install --upgrade pip      # Update the package installer
+python -m pip install -r requirements.txt # Install project dependencies
+python train_model.py                    # Train, evaluate and save the AI model
+python export_data.py                    # Export training and testing data to CSV
+python verify_artifacts.py               # Verify data integrity and reproduce model accuracy
+python -m pytest -q                      # Run automated tests in quiet mode
 ```
 
 The training and export steps are intentionally included even though a reference model and split are supplied. This lets you regenerate them locally, avoids cross-version pickle issues, and makes the project independent of the prebuilt artifact. **Only load trusted local joblib files.** Retraining replaces the default artifact and dataset; stop all services first and restart the coordinator and every worker afterwards. Prior benchmark results remain historical and are identified by model/data hashes.
 
-## 3. Demonstration: fastest route
+#### Model Training and Data Flow
 
-Run the automatic CLI demo from the project directory:
+The `train_model.py` script loads the built-in handwritten digits dataset from scikit-learn into memory, splits it into training and testing sets, and trains the classifier.
+
+The trained model is saved in `artifacts/`, while the dataset split is saved in `data/digits_split.npz`.
+
+The `export_data.py` script reads this NumPy file and exports the training and testing samples into readable CSV files. It does not retrain the model.
+
+![Model Training and Data Flow](images/Training.png)
+
+
+## 3. Demonstration
+
+### 3.1 Automated Command-Line Interface (CLI) Demonstration
+
+This demonstration runs entirely in the terminal and does not require a browser or graphical user interface.
+The script automatically starts the coordinator and three independent
+worker processes and demonstrates the following:
+
+- Normal operation and round-robin load balancing.
+- Handwritten digit prediction.
+- Worker failure through actual process termination.
+- Automatic request retry and redirection to available workers.
+- Worker recovery and reintegration into the system.
+- HTTP 503 response when all workers are unavailable.
+
+The results are displayed directly in the terminal, including predictions, assigned workers, response latency, worker health
+and request statistics.
+
+#### Run the following command from the project directory:
 
 ```bash
 python demo.py
 ```
-
-This starts all four independent server processes, displays process IDs, prints a held-out sample and predictions, kills W2, continues making requests, restarts W2, verifies rejoin, and finally stops all workers to show the bounded 503 response. The launcher cleans up the processes. Outputs go to `results/demo_<timestamp>/`. Use `--port 8100` to use ports 8100–8103 if necessary.
+### Note:
+ - Do not run both **python demo.py** and **python cluster.py** simultaneously, as they use the same network ports.
 
 ### Browser demonstration
+
+
+### 3.2 Interactive Web-Based Graphical User Interface (GUI) Demonstration
+
+This demonstration provides a browser-based interface for interacting
+with the distributed AI inference system in real time.
+
+The interface allows users to:
+
+- Draw handwritten digits using an editable 8×8 pixel grid.
+- Load existing images from the held-out test dataset.
+- Submit images for AI inference.
+- View the predicted digit and the worker responsible for processing it.
+- Monitor worker availability, response latency and request attempts.
+- Send multiple requests to demonstrate round-robin load balancing.
+- View recent prediction requests and their results.
+
+#### Start the distributed system (Terminal 1):
+
+```bash
+python cluster.py # Keep this running throughout the demonstration.
+```
+
+#### Access the graphical interface:
+
+Open the following URL in your web browser:
+
+http://127.0.0.1:8000/demo
+
+The interactive API documentation is also available at:
+
+http://127.0.0.1:8000/docs
+
+#### Optional: Interact with the system through the CLI (Terminal 2)
+
+While the cluster is running, open another terminal in the project
+directory with the Python environment activated.
+
+```bash
+python client.py --status   # Check coordinator and worker status
+python client.py --index 7  # Submit test image at index 7 for prediction
+```
+
+#### Stop the distributed system
+
+Press `Ctrl+C` in Terminal 1 to stop the coordinator and all
+worker processes.
+
+**Note:** Unlike the automated CLI demonstration, this demonstration
+allows users to interact with the running system manually.
+The browser interface monitors worker availability but does not
+terminate or restart worker processes.
+
+### 3.3 Manual Server Deployment and Live Failure Injection
+
+This demonstration allows individual control of the coordinator
+and worker processes to demonstrate fault tolerance and recovery
+under manually controlled failure conditions.
+
 
 In terminal 1:
 
@@ -256,10 +333,3 @@ Throughput = successful logical requests / measured run seconds. Success rate = 
 - **Slow results:** keep `AI_THREADS` constant, close other heavy applications, record resource limits and repeat trials. Multiple processes on one host share CPU/memory, so throughput may plateau or decrease. Do not claim physical cluster scaling based on this test.
 - **Benchmark crash or interrupted run:** the launcher attempts to terminate its children on normal exit or Ctrl+C. If forcibly terminated, inspect OS processes and stop only the project-specific worker/coordinator processes before rerunning. Choose a new output directory.
 - **Report scope:** only worker crashes, connection errors, timeouts and invalid responses are covered. Coordinator crashes, network partitions, persistent queues, TLS, consensus, exactly-once execution and distributed training are out of scope. Health/version checks do not establish that a worker is honest or that all future requests will succeed.
-
-## 11. References
-
-- Scikit-learn, [load_digits](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html), [Pipeline](https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html), [SVC](https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVC.html).
-- FastAPI, [documentation](https://fastapi.tiangolo.com/); HTTPX, [async support](https://www.python-httpx.org/async/); Uvicorn, [documentation](https://www.uvicorn.org/).
-- Prof. Shiow-yang Wu, Distributed Systems course information, National Dong Hwa University (2026): communication, distributed inference, failure models and fault tolerance.
-- Duan et al. (2026), *Efficient training of large language models on distributed infrastructures: a survey*, Vicinagearth 3:9, DOI: 10.1007/s44336-026-00038-z. Background motivation only; this prototype performs inference rather than distributed LLM training.
