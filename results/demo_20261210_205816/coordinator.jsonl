@@ -1,0 +1,46 @@
+{"timestamp": "2026-12-10T12:58:20.499+00:00", "event": "health_change", "worker_id": "W1", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T12:58:20.500+00:00", "event": "health_change", "worker_id": "W3", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T12:58:20.501+00:00", "event": "health_change", "worker_id": "W2", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T12:58:20.684+00:00", "event": "attempt", "request_id": "4f962ba2bcff442ba5f625211d1b82ce", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.5, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.684+00:00", "event": "logical_request", "request_id": "4f962ba2bcff442ba5f625211d1b82ce", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.623, "prediction": 5}
+{"timestamp": "2026-12-10T12:58:20.689+00:00", "event": "attempt", "request_id": "663b71a70d76403987caf3e7faa7dec6", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 3.27, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.689+00:00", "event": "logical_request", "request_id": "663b71a70d76403987caf3e7faa7dec6", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 3.386, "prediction": 2}
+{"timestamp": "2026-12-10T12:58:20.694+00:00", "event": "attempt", "request_id": "be8707d5f40b4c84ba56386daea460a5", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 3.505, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.694+00:00", "event": "logical_request", "request_id": "be8707d5f40b4c84ba56386daea460a5", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 3.608, "prediction": 8}
+{"timestamp": "2026-12-10T12:58:20.699+00:00", "event": "attempt", "request_id": "24fa7cdab6344556a8195efbd1df966c", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.354, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.699+00:00", "event": "logical_request", "request_id": "24fa7cdab6344556a8195efbd1df966c", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.462, "prediction": 1}
+{"timestamp": "2026-12-10T12:58:20.703+00:00", "event": "attempt", "request_id": "6d8e12f5f1f144b3b4e4af8d3aeddacc", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 2.901, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.703+00:00", "event": "logical_request", "request_id": "6d8e12f5f1f144b3b4e4af8d3aeddacc", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 3.002, "prediction": 7}
+{"timestamp": "2026-12-10T12:58:20.708+00:00", "event": "attempt", "request_id": "96e8a5ed42564b57a17002d777007a00", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 3.64, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.708+00:00", "event": "logical_request", "request_id": "96e8a5ed42564b57a17002d777007a00", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 3.756, "prediction": 2}
+{"timestamp": "2026-12-10T12:58:20.728+00:00", "event": "attempt", "request_id": "495f6824150a453eae2787fdbe3e3345", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.156, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.728+00:00", "event": "logical_request", "request_id": "495f6824150a453eae2787fdbe3e3345", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.263, "prediction": 6}
+{"timestamp": "2026-12-10T12:58:20.731+00:00", "event": "health_change", "worker_id": "W2", "old": true, "new": false, "reason": "inference: ConnectError: All connection attempts failed"}
+{"timestamp": "2026-12-10T12:58:20.731+00:00", "event": "attempt", "request_id": "a2555d9b6be84d01832087550f7b7a36", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 1.39, "outcome": "ConnectError: All connection attempts failed"}
+{"timestamp": "2026-12-10T12:58:20.734+00:00", "event": "attempt", "request_id": "a2555d9b6be84d01832087550f7b7a36", "attempt_number": 2, "worker_id": "W3", "elapsed_ms": 2.89, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.734+00:00", "event": "logical_request", "request_id": "a2555d9b6be84d01832087550f7b7a36", "status": 200, "worker_id": "W3", "attempts": 2, "elapsed_ms": 4.454, "prediction": 2}
+{"timestamp": "2026-12-10T12:58:20.738+00:00", "event": "attempt", "request_id": "9ff4ed94fc5d4409abdf7cf51b3866c4", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 2.7, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.738+00:00", "event": "logical_request", "request_id": "9ff4ed94fc5d4409abdf7cf51b3866c4", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 2.898, "prediction": 6}
+{"timestamp": "2026-12-10T12:58:20.743+00:00", "event": "attempt", "request_id": "9759851344214fe28aec5f27ee68ea5c", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 2.968, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.743+00:00", "event": "logical_request", "request_id": "9759851344214fe28aec5f27ee68ea5c", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.084, "prediction": 5}
+{"timestamp": "2026-12-10T12:58:20.748+00:00", "event": "attempt", "request_id": "324b741456a84a83a55e266c7b67a66e", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 2.767, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.748+00:00", "event": "logical_request", "request_id": "324b741456a84a83a55e266c7b67a66e", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 2.87, "prediction": 0}
+{"timestamp": "2026-12-10T12:58:20.752+00:00", "event": "attempt", "request_id": "e0cb227fb6774d9ea5d7cad7511c8d90", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 3.121, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:20.752+00:00", "event": "logical_request", "request_id": "e0cb227fb6774d9ea5d7cad7511c8d90", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 3.227, "prediction": 5}
+{"timestamp": "2026-12-10T12:58:22.516+00:00", "event": "health_change", "worker_id": "W2", "old": false, "new": true, "reason": "health probe passed"}
+{"timestamp": "2026-12-10T12:58:22.569+00:00", "event": "attempt", "request_id": "5080cbedb09647a68601f295db60560f", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 5.098, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:22.569+00:00", "event": "logical_request", "request_id": "5080cbedb09647a68601f295db60560f", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 5.235, "prediction": 9}
+{"timestamp": "2026-12-10T12:58:22.576+00:00", "event": "attempt", "request_id": "5d3acc8a544548d3b7bba41c12c96686", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 4.859, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:22.576+00:00", "event": "logical_request", "request_id": "5d3acc8a544548d3b7bba41c12c96686", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 4.999, "prediction": 3}
+{"timestamp": "2026-12-10T12:58:22.582+00:00", "event": "attempt", "request_id": "c197e5e7af5b4ee6a09d97b24804c0a5", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 4.033, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:22.582+00:00", "event": "logical_request", "request_id": "c197e5e7af5b4ee6a09d97b24804c0a5", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 4.17, "prediction": 4}
+{"timestamp": "2026-12-10T12:58:22.589+00:00", "event": "attempt", "request_id": "e31421af4b3d4064968bcc3c58f09b55", "attempt_number": 1, "worker_id": "W2", "elapsed_ms": 5.52, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:22.590+00:00", "event": "logical_request", "request_id": "e31421af4b3d4064968bcc3c58f09b55", "status": 200, "worker_id": "W2", "attempts": 1, "elapsed_ms": 5.681, "prediction": 4}
+{"timestamp": "2026-12-10T12:58:22.596+00:00", "event": "attempt", "request_id": "f8e26ef9b3f34688b7a9bf2cd51cd6b2", "attempt_number": 1, "worker_id": "W3", "elapsed_ms": 4.398, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:22.596+00:00", "event": "logical_request", "request_id": "f8e26ef9b3f34688b7a9bf2cd51cd6b2", "status": 200, "worker_id": "W3", "attempts": 1, "elapsed_ms": 4.533, "prediction": 2}
+{"timestamp": "2026-12-10T12:58:22.602+00:00", "event": "attempt", "request_id": "f75f6fa526fe4ec18e7689b6d374ec44", "attempt_number": 1, "worker_id": "W1", "elapsed_ms": 4.163, "outcome": "ok"}
+{"timestamp": "2026-12-10T12:58:22.602+00:00", "event": "logical_request", "request_id": "f75f6fa526fe4ec18e7689b6d374ec44", "status": 200, "worker_id": "W1", "attempts": 1, "elapsed_ms": 4.302, "prediction": 4}
+{"timestamp": "2026-12-10T12:58:23.520+00:00", "event": "health_change", "worker_id": "W2", "old": true, "new": false, "reason": "probe: ConnectError: All connection attempts failed"}
+{"timestamp": "2026-12-10T12:58:23.520+00:00", "event": "health_change", "worker_id": "W3", "old": true, "new": false, "reason": "probe: ConnectError: All connection attempts failed"}
+{"timestamp": "2026-12-10T12:58:23.521+00:00", "event": "health_change", "worker_id": "W1", "old": true, "new": false, "reason": "probe: ConnectError: All connection attempts failed"}
+{"timestamp": "2026-12-10T12:58:23.547+00:00", "event": "logical_request", "request_id": "5c63771bc7634c0e89499850bfa7ade9", "status": 503, "attempts": 0, "elapsed_ms": 0.011}
