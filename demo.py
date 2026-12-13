@@ -14,7 +14,7 @@ from client import display_digit
 
 def run(directory,port):
     with np.load(DATA) as d: x=d['X_test'].tolist(); y=d['y_test'].tolist()
-    with Cluster(directory,3,port) as c, httpx.Client(timeout=5,trust_env=False) as h:
+    with Cluster(directory,4,port) as c, httpx.Client(timeout=5,trust_env=False) as h:
         print('Independent worker processes and coordinator started:',flush=True)
         print('Process IDs:',{k:v.pid for k,v in c.processes.items()},flush=True)
         def show_status():
@@ -30,11 +30,11 @@ def run(directory,port):
         for i in range(6): assert send(i)==200
         print('\nCrash W2 (actual OS process kill):',flush=True); c.stop('W2',crash=True)
         for i in range(6,12): assert send(i)==200
-        c.wait_healthy(2); show_status()
-        print('\nRestart W2:',flush=True); c.start_worker(2); c.wait_healthy(3); show_status()
+        c.wait_healthy(3); show_status()
+        print('\nRestart W2:',flush=True); c.start_worker(2); c.wait_healthy(4); show_status()
         for i in range(12,18): assert send(i)==200
         print('\nAll workers offline (bounded 503 expected):',flush=True)
-        for i in (1,2,3): c.stop(f'W{i}',crash=True)
+        for i in (1,2,3,4): c.stop(f'W{i}',crash=True)
         c.wait_healthy(0); assert send(18)==503
         print('\nFinal counters:',json.dumps(c.status()['counters'],indent=2),flush=True)
         print('Demo finished. Child processes will be stopped.',flush=True)
