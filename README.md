@@ -101,7 +101,6 @@ Predictions, worker assignments, latency and request statistics are displayed in
 
 **Note:** Do not run `demo.py` and `cluster.py` simultaneously using the same ports
 
-
 ### Browser demonstration
 
 ```bash
@@ -110,6 +109,7 @@ python cluster.py # Keep this running throughout the demonstration.
 - Access the graphical interface:
 
 Open the URL in the web browser: http://127.0.0.1:8000/dashboard
+![System Display](images/SystemDipslay.png)
 
 API documentation is also available at: http://127.0.0.1:8000/docs
 
@@ -148,6 +148,35 @@ The coordinator continuously performs health checks on all workers. When a faile
 
 Since every worker holds a replica of the same model, inference can continue even when some workers fail, provided at least one eligible worker remains available within the request deadline.
 
+![Working of the System](images/System_working.png)
+
+## System Features
+**Functional**
+
+- **AI Inference:** Recognizes handwritten digits (0–9) using a trained Support Vector Classifier (SVC).
+- **Central Coordinator:** Receives inference requests, manages workers and coordinates request execution.
+- **Distributed Workers:** Four independent worker processes operating on separate network ports.
+- **Model Replication:** Each worker maintains its own in-memory replica of the trained AI model.
+- **Load Balancer:** Distributes inference requests using random or round-robin scheduling.
+- **Concurrent Processor:** Allows multiple inference requests to be processed concurrently across workers.
+- **Interprocess Communication:** Enables communication between the client, coordinator and workers through HTTP REST APIs.
+- **Health Monitor:** Continuously checks worker availability and readiness.
+- **Model Consistency checker:** Verifies that all workers use the expected model version through SHA-256 hashes.
+- **Fault Tolerance:** Automatically redirects failed requests to available workers.
+- **Worker Recovery:** Automatically reintegrates recovered workers into the system.
+
+## Functional Features**
+
+- **AI Model Training:** Trains and evaluates a handwritten digit classifier.
+- **AI Inference:** Predicts handwritten digits from input pixel values.
+- **Central Coordination:** Receives, distributes and manages inference requests.
+- **Distributed Workers:** Execute inference independently on separate network ports.
+- **Model Replication:** Loads an identical model replica into each worker's memory.
+- **Load Balancing:** Assigns requests using random or round-robin scheduling.
+- **Health Monitoring:** Checks worker availability periodically.
+- **Model Version Verification:** Validates model identity using SHA-256 hashes.
+- **Automatic Failover:** Redirects failed requests to available workers.
+- **Worker Recovery:** Reintegrates recovered workers into the system.
 
 ## 9. Project Files
 
