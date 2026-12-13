@@ -89,7 +89,7 @@ python -m pytest -q    # # Run automated tests in quiet mode
 Automated Command-Line Demonstration
 
 ```bash
-python dashboard.py
+python demo.py
 ```
 This script automatically starts the coordinator and 4 worker processes to demonstrate:
 - Handwritten digit prediction.
@@ -99,7 +99,7 @@ This script automatically starts the coordinator and 4 worker processes to demon
 - HTTP 503 response when all workers are unavailable.
 Predictions, worker assignments, latency and request statistics are displayed in the terminal.
 
-**Note:** Do not run `dashboard.py` and `cluster.py` simultaneously using the same ports
+**Note:** Do not run `demo.py` and `cluster.py` simultaneously using the same ports
 
 
 ### Browser demonstration
@@ -170,7 +170,7 @@ Tolerant-Distributed-AI-Inference-System/
 │   ├── test_samples.csv
 │   └── train_samples.csv
 ├── DEMONSTRATION_GUIDE.md
-├── dashboard.py
+├── demo.py
 ├── export_data.py
 ├── images
 │   ├── Architecture.png

@@ -17,7 +17,7 @@ This is a practical recording outline, not a video or a claim that the final sub
 | Startup | W1, W2, W3 and coordinator terminals; browser `/dashboard` | Separate processes and ports, HTTP message passing and readiness checks. |
 | Normal serving | Select a held-out digit and click Predict, then Send 9 requests | Correct prediction, request ID, serving worker, rotation among healthy workers. |
 | Failure and recovery | Stop W2 in its terminal, continue submitting requests, restart W2 | Coordinator detects unavailability; eligible workers continue; rejoin after health and hash checks. Explain that retries are bounded and inference is read-only. |
-| Explicit retry | Stop the manual cluster; execute `python dashboard.py` | Automated process kill, retries where a request encounters a failed worker, rejoin and 503 when all workers are offline. A probe may detect a failure before a request encounters it, so a retry is not guaranteed on every run. |
+| Explicit retry | Stop the manual cluster; execute `python demo.py` | Automated process kill, retries where a request encounters a failed worker, rejoin and 503 when all workers are offline. A probe may detect a failure before a request encounters it, so a retry is not guaranteed on every run. |
 | Evaluation | Local results and charts | Accuracy, routing distribution, throughput/latency comparison, request success through the failure phases; explain shared-host limitations. |
 | Conclusion | Scope and limitations | Worker failover demonstrated; coordinator not replicated; no production high-availability or physical-cluster scalability claim. |
 
