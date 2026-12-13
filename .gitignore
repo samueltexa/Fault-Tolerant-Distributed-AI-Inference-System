@@ -4,3 +4,8 @@ __pycache__/
 *.pyc
 .DS_Store
 .vscode
+
+results/demo_*/
+results/manual/
+results/demo_run.txt
+results/test_run.txt
