@@ -293,18 +293,18 @@ def create_app(workers, model_path=MODEL, log_path=ROOT/'results'/'coordinator.j
 
     app = FastAPI(title='Distributed AI inference coordinator', lifespan=lifespan)
 
-    @app.get('/demo', include_in_schema=False)
-    async def demo_page():
-        return FileResponse(ROOT/'web'/'demo.html', media_type='text/html')
+    @app.get('/dashboard', include_in_schema=False)
+    async def dashboard_page():
+        return FileResponse(ROOT/'web'/'dashboard.html', media_type='text/html')
 
-    @app.get('/demo/samples', include_in_schema=False)
-    async def demo_samples():
+    @app.get('/dashboard/samples', include_in_schema=False)
+    async def dashboard_samples():
         path = ROOT/'data'/'test_samples.csv'
         if not path.is_file(): raise HTTPException(404, 'Run export_data.py')
         return FileResponse(path, media_type='text/csv')
 
-    @app.get('/demo/state', include_in_schema=False)
-    async def demo_state(request: Request):
+    @app.get('/dashboard/state', include_in_schema=False)
+    async def dashboard_state(request: Request):
         control_state = None
         if control_url:
             try:

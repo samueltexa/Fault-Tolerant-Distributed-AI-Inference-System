@@ -175,6 +175,6 @@ if __name__=='__main__':
     p.add_argument('--directory',type=Path,default=ROOT/'results'/'manual'); a=p.parse_args()
     try:
         with Cluster(a.directory,a.workers,a.port,routing=a.routing) as c:
-            print(f'Coordinator: {c.url} | Dashboard GUI: {c.url}/demo | API docs: {c.url}/docs\nCtrl+C to stop.',flush=True)
+            print(f'Coordinator: {c.url} | Dashboard GUI: {c.url}/dashboard | API docs: {c.url}/docs\nCtrl+C to stop.',flush=True)
             while True: time.sleep(1)
     except KeyboardInterrupt: pass

@@ -89,7 +89,7 @@ python -m pytest -q    # # Run automated tests in quiet mode
 Automated Command-Line Demonstration
 
 ```bash
-python demo.py
+python dashboard.py
 ```
 This script automatically starts the coordinator and 4 worker processes to demonstrate:
 - Handwritten digit prediction.
@@ -99,7 +99,7 @@ This script automatically starts the coordinator and 4 worker processes to demon
 - HTTP 503 response when all workers are unavailable.
 Predictions, worker assignments, latency and request statistics are displayed in the terminal.
 
-**Note:** Do not run `demo.py` and `cluster.py` simultaneously using the same ports
+**Note:** Do not run `dashboard.py` and `cluster.py` simultaneously using the same ports
 
 
 ### Browser demonstration
@@ -109,7 +109,7 @@ python cluster.py # Keep this running throughout the demonstration.
 ```
 - Access the graphical interface:
 
-Open the URL in the web browser: http://127.0.0.1:8000/demo
+Open the URL in the web browser: http://127.0.0.1:8000/dashboard
 
 API documentation is also available at: http://127.0.0.1:8000/docs
 
@@ -152,29 +152,44 @@ Since every worker holds a replica of the same model, inference can continue eve
 ## 9. Project Files
 
 ```text
-02_Project_Files/
-  README.md                    This document
-  requirements.txt             Tested direct dependency pins
-  train_model.py               Reusable model training and evaluation
-  export_data.py               Regenerate human-readable data exports
-  verify_artifacts.py          Verify model/data pair and reproduce accuracy
-  common.py                    Paths, logs, environment and thread limits
-  schemas.py                   Shared input/output validation
-  worker.py                    Independent model-serving process
-  coordinator.py               Routing, health monitoring and bounded retries
-  cluster.py                   Local process launcher and lifecycle manager
-  client.py                    Command-line prediction/status client
-  demo.py                      Automatic live crash/recovery demonstration
-  benchmark.py                 Correctness, routing, scaling and fault tests
-  plot_results.py              Generate figures from measured results
-  audit_results.py             Reconcile raw request/attempt logs
-  DEMONSTRATION_GUIDE.md       Practical recording and evidence guide
-  web/demo.html                Optional browser client
-  tests/                       Unit and real HTTP integration tests
-  pytest.ini                   Pytest configuration
-  artifacts/                   Trained joblib model and training metrics
-  data/                        Saved split, CSV data, and data notes
-  results/                     Actual reference measurements and evidence
+Tolerant-Distributed-AI-Inference-System/
+│
+├── artifacts
+│   ├── digit_model.joblib
+│   ├── digit_model.json
+│   └── README.md
+├── audit_results.py
+├── benchmark.py
+├── client.py
+├── cluster.py
+├── common.py
+├── coordinator.py
+├── data
+│   ├── digits_split.npz
+│   ├── README.md
+│   ├── test_samples.csv
+│   └── train_samples.csv
+├── DEMONSTRATION_GUIDE.md
+├── dashboard.py
+├── export_data.py
+├── images
+│   ├── Architecture.png
+│   └── Training.png
+├── plot_results.py
+│
+├── pytest.ini
+├── README.md
+├── requirements.txt
+│
+├── schemas.py
+├── tests
+│   ├── test_integration.py
+│   └── test_unit.py
+├── train_model.py
+├── verify_artifacts.py
+├── web
+│   └── dashboard.html
+└── worker.py
 ```
 ## 11. System Limitations
 
