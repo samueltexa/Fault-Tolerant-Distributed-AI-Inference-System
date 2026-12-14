@@ -11,3 +11,7 @@ results/demo_run.txt
 results/test_run.txt
 results/final_run/
 results/test_run.txt
+
+results/reference_demo/
+results/reference_run/
+results/REFERENCE_RESULTS.md
