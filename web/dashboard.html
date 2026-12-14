@@ -1305,7 +1305,7 @@
       latestState = d;
       const managed = Boolean(d.control_managed);
       $('modeDot').className = 'dot ' + (managed ? 'ok' : 'warn');
-      $('modeText').textContent = managed ? 'Managed Process Control (cluster.py)' : 'Manual Terminal Mode (Delay Control Only)';
+      $('modeText').textContent = managed ? 'Managed Process Control' : 'Manual Terminal Mode (Delay Control Only)';
       $('stopAllBtn').disabled = !managed;
       $('startAllBtn').disabled = !managed;
 
