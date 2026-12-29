@@ -16,6 +16,11 @@ import joblib
 from cluster import Cluster
 
 
+DEMO_WORKERS = 4
+ROUTING_REQUESTS = 40
+SCALE_WORKER_COUNTS = (1, 2, 3, 4)
+
+
 def read_data():
     with np.load(DATA) as d: return d['X_test'].tolist(), d['y_test'].tolist()
 
@@ -88,9 +93,10 @@ def save_run(directory, rows, summary):
 
 def correctness(directory, base):
     X,y=read_data()
-    with Cluster(directory,3,base) as c:
+    with Cluster(directory,DEMO_WORKERS,base,routing='round-robin') as c:
         rows,summary=asyncio.run(workload(c.url,len(X),1,'correctness'))
         pred=joblib.load(MODEL).predict(np.array(X))
+        summary['workers']=DEMO_WORKERS
         summary['local_prediction_mismatches']=sum(r['status']==200 and r['prediction']!=int(pred[r['index']]) for r in rows)
         summary['expected_local_accuracy']=float(np.mean(pred==y))
         save_run(directory,rows,summary)
@@ -98,19 +104,20 @@ def correctness(directory, base):
 
 
 def routing(directory,base):
-    with Cluster(directory,3,base) as c:
-        rows,summary=asyncio.run(workload(c.url,30,1,'routing'))
-        summary['expected_cycle_match']=all(r['worker_id']==f'W{i%3+1}' for i,r in enumerate(rows))
+    with Cluster(directory,DEMO_WORKERS,base,routing='round-robin') as c:
+        rows,summary=asyncio.run(workload(c.url,ROUTING_REQUESTS,1,'routing'))
+        summary['workers']=DEMO_WORKERS
+        summary['expected_cycle_match']=all(r['status']==200 and r['worker_id']==f'W{i%DEMO_WORKERS+1}' for i,r in enumerate(rows))
         save_run(directory,rows,summary)
     print('Routing:',summary,flush=True); return summary
 
 
 def scale(directory,base,n,trials,concurrency,warmup):
     results=[]
-    for count in (1,2,3):
+    for count in SCALE_WORKER_COUNTS:
         for trial in range(1,trials+1):
             path=directory/f'w{count}_trial{trial}'
-            with Cluster(path,count,base) as c:
+            with Cluster(path,count,base,routing='round-robin') as c:
                 rows,summary=asyncio.run(workload(c.url,n,concurrency,f'w{count}-t{trial}',warmup))
                 summary.update(workers=count,trial=trial,concurrency=concurrency,warmup=warmup)
                 save_run(path,rows,summary)
@@ -128,7 +135,7 @@ async def failure_workload(c,duration,rate,stop_at,restart_at,run_id):
         await asyncio.to_thread(c.stop,'W2',True); event('worker_process_stopped')
         await asyncio.sleep(max(0,start+restart_at-time.monotonic())); event('restart_requested'); state='restarting'
         await asyncio.to_thread(c.start_worker,2); event('worker_http_ready')
-        await asyncio.to_thread(c.wait_healthy,3); event('coordinator_rejoined'); state='recovered'
+        await asyncio.to_thread(c.wait_healthy,c.count); event('coordinator_rejoined'); state='recovered'
     async with httpx.AsyncClient(trust_env=False) as http:
         async def send(i,phase):
             idx=i%len(X); return await request(http,c.url,X[idx],y[idx],idx,run_id,phase)
@@ -148,10 +155,24 @@ def failure(directory,base,duration,rate,trials):
     results=[]
     for trial in range(1,trials+1):
         path=directory/f'trial{trial}'
-        with Cluster(path,3,base) as c:
+        with Cluster(path,DEMO_WORKERS,base,routing='round-robin') as c:
             rows,summary,events=asyncio.run(failure_workload(c,duration,rate,duration/3,2*duration/3,f'failure-{trial}'))
-            summary.update(trial=trial,duration_target_s=duration,rate_target_rps=rate,events=events)
-            summary['phase_metrics']={phase:{'submitted':len(group),'successful':sum(r['status']==200 for r in group),'failed':sum(r['status']!=200 for r in group),'median_ms':float(np.median([r['elapsed_ms'] for r in group])),'p95_ms':float(np.percentile([r['elapsed_ms'] for r in group],95)),'retries':sum((r['attempts'] or 0)>1 for r in group),'worker_counts':dict(Counter(r['worker_id'] for r in group if r['status']==200))} for phase in sorted({r['phase'] for r in rows}) if (group:=[r for r in rows if r['phase']==phase])}
+            summary.update(trial=trial,workers=DEMO_WORKERS,duration_target_s=duration,rate_target_rps=rate,events=events)
+            summary['phase_metrics']={}
+            for phase in sorted({r['phase'] for r in rows}):
+                group=[r for r in rows if r['phase']==phase]
+                ok=[r for r in group if r['status']==200]
+                failures=[r for r in group if r['status']!=200]
+                def latency(items,q):
+                    return round(float(np.percentile([r['elapsed_ms'] for r in items],q)),3) if items else None
+                summary['phase_metrics'][phase]=dict(
+                    submitted=len(group),successful=len(ok),failed=len(failures),
+                    success_rate=round(len(ok)/len(group),6),
+                    median_ms=latency(ok,50),p95_ms=latency(ok,95),
+                    failure_median_ms=latency(failures,50),failure_p95_ms=latency(failures,95),
+                    retries=sum((r['attempts'] or 0)>1 for r in group),
+                    worker_counts=dict(Counter(r['worker_id'] for r in ok))
+                )
             save_run(path,rows,summary); csv_write(path/'injection_events.csv',events)
         results.append(summary); print(f'Failure trial {trial}: {summary["successful"]}/{summary["submitted"]} successful',flush=True)
     write_json(directory/'failure_summary.json',results); return results
@@ -168,7 +189,7 @@ if __name__=='__main__':
     if min(a.requests,a.concurrency,a.trials,a.failure_rate,a.failure_trials)<=0 or a.failure_duration<9 or a.warmup<0: p.error('Positive counts, duration >=9 s and nonnegative warmup required')
     a.out=a.out.resolve(); a.out.mkdir(parents=True,exist_ok=True)
     if any(a.out.iterdir()): p.error('Output directory must be empty to avoid mixing experiments')
-    shutil.copy2(MODEL.with_suffix('.json'),a.out/'model_metrics.json'); write_json(a.out/'environment.json',environment()); write_json(a.out/'protocol.json',{**vars(a),'out':str(a.out),'model_sha256':sha256(MODEL),'data_sha256':sha256(DATA),'started_at':utc_now()})
+    shutil.copy2(MODEL.with_suffix('.json'),a.out/'model_metrics.json'); write_json(a.out/'environment.json',environment()); write_json(a.out/'protocol.json',{**vars(a),'out':str(a.out),'model_sha256':sha256(MODEL),'data_sha256':sha256(DATA),'started_at':utc_now(),'routing':'round-robin','demo_workers':DEMO_WORKERS,'routing_requests':ROUTING_REQUESTS,'scale_worker_counts':SCALE_WORKER_COUNTS})
     for mode in ('correctness','routing','scale','failure'):
         if a.mode not in ('all',mode): continue
         directory=a.out/mode; directory.mkdir()
