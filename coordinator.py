@@ -82,6 +82,16 @@ class Router:
         self.counters = dict(requests=0, succeeded=0, failed=0, attempts=0, retries=0)
         self.events = deque(maxlen=100)
         self.recent_requests = deque(maxlen=30)
+        self.active_requests = 0
+        # Bounded in-memory feed of observed request activity, not a packet
+        # trace. The visualization never generates an inference request.
+        self.flow_events = deque(maxlen=512)
+        self.flow_stream_id = uuid.uuid4().hex
+        self.flow_sequence = 0
+
+    def add_flow_event(self, kind, **data):
+        self.flow_sequence += 1
+        self.flow_events.append({'sequence': self.flow_sequence, 'kind': kind, **data})
 
     def add_event(self, kind, message, level='info', **data):
         self.events.appendleft({
@@ -93,11 +103,18 @@ class Router:
         })
 
     def reset_metrics(self):
+        # All state changes occur in one event loop. Do not separate starts
+        # from completions by resetting the counters mid-request.
+        if self.active_requests:
+            raise HTTPException(409, 'Cannot reset metrics while inference requests are in progress. Try again when idle.')
         self.counters = dict(requests=0, succeeded=0, failed=0, attempts=0, retries=0)
         for w in self.workers:
             w.requests_served = 0
         self.events.clear()
         self.recent_requests.clear()
+        self.flow_events.clear()
+        self.flow_stream_id = uuid.uuid4().hex
+        self.flow_sequence = 0
         self.add_event('reset', 'Dashboard counters and event history cleared', level='info')
 
     def peek_next_worker(self):
@@ -171,24 +188,32 @@ class Router:
             await self.probe_all()
 
     async def predict(self, req):
+        self.active_requests += 1
+        try:
+            return await self._predict(req)
+        finally:
+            self.active_requests -= 1
+
+    async def _predict(self, req):
         rid = req.request_id or uuid.uuid4().hex
         payload = dict(request_id=rid, pixels=req.pixels)
         started = time.monotonic()
         deadline = started + self.settings.total_timeout
         attempts = 0
         self.counters['requests'] += 1
+        self.add_flow_event('request_started', request_id=rid)
         order = self.order()
         for w in order:
             if attempts >= self.settings.max_attempts or time.monotonic() >= deadline:
                 break
             if not w.healthy:
                 continue
-            attempts += 1
-            self.counters['attempts'] += 1
-            if attempts > 1: self.counters['retries'] += 1
             attempt_start = time.monotonic()
             budget = min(self.settings.attempt_timeout, deadline - attempt_start)
             if budget <= 0: break
+            attempts += 1
+            self.counters['attempts'] += 1
+            if attempts > 1: self.counters['retries'] += 1
             outcome = 'ok'
             try:
                 async with asyncio.timeout(budget):
@@ -204,6 +229,8 @@ class Router:
             elapsed_attempt = round((time.monotonic()-attempt_start)*1000,3)
             self.log.emit('attempt', request_id=rid, attempt_number=attempts, worker_id=w.id,
                           elapsed_ms=elapsed_attempt, outcome=outcome)
+            self.add_flow_event('attempt_completed', request_id=rid, worker_id=w.id,
+                                attempt_number=attempts, success=(outcome == 'ok'))
             if outcome == 'ok':
                 w.requests_served += 1
                 self.counters['succeeded'] += 1
@@ -230,6 +257,7 @@ class Router:
                 return PredictionResult(**result.model_dump(), attempts=attempts)
         status = 504 if time.monotonic() >= deadline else 503
         self.counters['failed'] += 1
+        self.add_flow_event('request_failed', request_id=rid, status=status)
         total_elapsed = round((time.monotonic()-started)*1000,3)
         self.log.emit('logical_request', request_id=rid, status=status, attempts=attempts,
                       elapsed_ms=total_elapsed)
@@ -339,6 +367,10 @@ def create_app(workers, model_path=MODEL, log_path=ROOT/'results'/'coordinator.j
             'control_managed': bool(control_state),
             'workers': workers_payload,
             'counters': dict(router.counters),
+            'active_requests': router.active_requests,
+            'flow_stream_id': router.flow_stream_id,
+            'flow_sequence': router.flow_sequence,
+            'flow_events': list(router.flow_events),
             'settings': router.settings._asdict(),
             'events': list(router.events),
             'recent_requests': list(router.recent_requests),
@@ -351,6 +383,7 @@ def create_app(workers, model_path=MODEL, log_path=ROOT/'results'/'coordinator.j
             routing=router.settings.routing,
             workers=[dict(worker_id=w.id, url=w.url, replica=w.replica, healthy=w.healthy, last_check=w.last_check, reason=w.reason, reported_version=w.reported_version, delay=w.delay, requests_served=w.requests_served) for w in router.workers],
             counters=dict(router.counters),
+            active_requests=router.active_requests,
             settings=router.settings._asdict(),
         )
 
