@@ -361,7 +361,7 @@
     </div>
     <div class="topbar-actions">
       <span class="mode-pill" id="modePill"><span class="dot" id="modeDot"></span><span id="modeText">Connecting…</span></span>
-      <button type="button" id="resetBtn" title="Clear dashboard counters, bars and event history">Reset Metrics</button>
+      <button type="button" id="resetBtn" title="Clear dashboard counters, bars and event history only when no inference requests are active">Reset Metrics</button>
       <a class="link-btn" href="/docs" target="_blank" rel="noopener">API Docs</a>
     </div>
   </header>
@@ -409,16 +409,17 @@
 
     <div class="flow-stage" aria-label="Live load balancer routing diagram">
       <div class="flow-header">
-        <span class="flow-title">Live Load Balancer Data Flow</span>
+        <span class="flow-title">Observed Load Balancer Activity</span>
         <div class="flow-controls">
           <div class="flow-legend">
-            <span class="flow-legend-item"><span class="flow-dot" style="background:#fb923c"></span>Client traffic</span>
-            <span class="flow-legend-item"><span class="flow-dot" style="background:#4ade80"></span>Active route</span>
-            <span class="flow-legend-item"><span class="flow-dot" style="background:#f87171"></span>Offline / 503</span>
+            <span class="flow-legend-item"><span class="flow-dot" style="background:#fb923c"></span>Actual requests</span>
+            <span class="flow-legend-item"><span class="flow-dot" style="background:#4ade80"></span>Successful attempts</span>
+            <span class="flow-legend-item"><span class="flow-dot" style="background:#f87171"></span>Failed attempts / requests</span>
           </div>
           <button type="button" class="flow-pause-btn" id="flowPauseBtn" title="Pause or resume data flow animation">Pause flow</button>
         </div>
       </div>
+      <p class="small" style="color:#94a3b8;margin:4px 0 6px">Animation replays recent coordinator request and attempt events at polling intervals; no simulated requests are generated. High-volume activity is sampled for display.</p>
       <svg id="flowSvg" class="flow-svg" viewBox="0 0 920 264" role="img" aria-label="Clients to Load Balancer to Worker Replicas flow diagram"></svg>
     </div>
 
@@ -455,7 +456,7 @@
               </div>
               <span class="chip" id="predBadge">Ready</span>
             </div>
-            <p id="message" role="status" aria-live="polite">Submit a prediction or send 12 parallel requests to observe random load distribution and failover.</p>
+            <p id="message" role="status" aria-live="polite">Submit a prediction or send 12 parallel requests to observe load distribution and failover.</p>
           </div>
         </div>
       </div>
@@ -467,7 +468,7 @@
         <div class="small">Waiting for worker data…</div>
       </div>
       <div class="reason-box" id="routingNote">
-        Requests are randomly distributed across all online worker replicas. If any replica goes offline, the remaining online replicas automatically handle the workload.
+        Waiting for coordinator routing and health state.
       </div>
     </section>
   </div>
@@ -491,7 +492,7 @@
               <th>True</th>
               <th>Worker</th>
               <th>Attempts</th>
-              <th>Latency</th>
+              <th>Coordinator latency</th>
               <th>HTTP</th>
             </tr>
           </thead>
@@ -509,6 +510,9 @@
     let samples = [];
     let truth = null;
     let drawing = false;
+    let resetPending = false;
+    let stateFetchSequence = 0;
+    let lastRenderedFetch = 0;
     let latestState = null;
     const pendingWorkers = new Set();
     const trueLabelByReqId = new Map();
@@ -640,15 +644,29 @@
     $('stopAllBtn').onclick = () => clusterAction('stop-all', { crash: true });
     $('startAllBtn').onclick = () => clusterAction('start-all', {});
     $('resetBtn').onclick = async () => {
-      await fetch('/control/reset', { method: 'POST' });
-      trueLabelByReqId.clear();
-      prevServedByWorker.clear();
-      $('prediction').textContent = '–';
-      $('prediction').className = 'prediction-num';
-      $('predBadge').className = 'chip';
-      $('predBadge').textContent = 'Ready';
-      $('message').textContent = 'Metrics and event history cleared.';
-      await refreshState();
+      if (resetPending) return;
+      resetPending = true;
+      $('resetBtn').disabled = true;
+      try {
+        const response = await fetch('/control/reset', { method: 'POST', signal: AbortSignal.timeout(6000) });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          $('message').textContent = typeof error.detail === 'string' ? error.detail : 'Metrics reset failed (HTTP ' + response.status + ').';
+          return;
+        }
+        trueLabelByReqId.clear();
+        clearFlowParticles();
+        $('prediction').textContent = '–';
+        $('prediction').className = 'prediction-num';
+        $('predBadge').className = 'chip';
+        $('predBadge').textContent = 'Ready';
+        $('message').textContent = 'Metrics and event history cleared.';
+      } catch (error) {
+        $('message').textContent = 'Metrics reset failed: ' + error.message;
+      } finally {
+        resetPending = false;
+        await refreshState();
+      }
     };
 
     // Live Load Balancer Data-Flow Diagram
@@ -657,7 +675,8 @@
     let flowKey = '';
     let flowPaused = false;
     let flowRouting = 'random';
-    let flowRrIndex = 0;
+    let flowStreamId = null;
+    let lastFlowSequence = 0;
     let flowClientPath = null;
     let flowRoutingLabel = null;
     let flowLbOuterRect = null;
@@ -667,8 +686,16 @@
     let flowBranchParticles = [];
     let flowDropParticles = [];
     let flowLastTs = 0;
-    let flowSpawnAccum = 0;
-    const prevServedByWorker = new Map();
+    // Limit animation work during large external benchmarks. Every rendered
+    // particle still represents a real event, never a simulated request.
+    const MAX_FLOW_EVENTS_PER_POLL = 72;
+
+    function clearFlowParticles() {
+      for (const p of [...flowClientParticles, ...flowBranchParticles, ...flowDropParticles]) p.el.remove();
+      flowClientParticles = [];
+      flowBranchParticles = [];
+      flowDropParticles = [];
+    }
 
     function svgEl(tag, attrs = {}) {
       const el = document.createElementNS(SVG_NS, tag);
@@ -683,35 +710,42 @@
       $('flowPauseBtn').textContent = flowPaused ? 'Resume flow' : 'Pause flow';
     };
 
-    function spawnBranchParticle(target, burst = false) {
-      if (!target || !target.online || !flowParticlesGroup) return;
+    function spawnBranchParticle(target, success) {
+      if (!target || !flowParticlesGroup) return;
+      const color = success ? target.color : '#f87171';
+      // Stagger real events received in the same polling batch so concurrent
+      // attempts on one route remain individually visible.
+      const slot = flowBranchParticles.filter(p => p.worker === target).length % 14;
       const circle = svgEl('circle', {
-        r: burst ? 5.5 : 4.2,
-        fill: burst ? '#ffffff' : target.color,
-        stroke: target.color,
-        'stroke-width': burst ? 2.2 : 0,
+        r: success ? 5.5 : 4.2,
+        fill: success ? '#ffffff' : color,
+        stroke: color,
+        'stroke-width': success ? 2.2 : 0,
         filter: 'url(#flowGlow)',
         opacity: '0.96',
+        visibility: slot ? 'hidden' : 'visible',
       });
       flowParticlesGroup.append(circle);
       flowBranchParticles.push({
         el: circle,
         worker: target,
-        t: 0,
-        speed: burst ? 1.55 : 1.15,
+        t: -slot * 0.065 * 1.35,
+        speed: 1.35,
       });
     }
 
     function spawnClientParticle() {
       if (!flowClientPath || !flowParticlesGroup) return;
+      const slot = flowClientParticles.length % 14;
       const circle = svgEl('circle', {
         r: 4.2,
         fill: '#fb923c',
         filter: 'url(#flowGlow)',
         opacity: '0.95',
+        visibility: slot ? 'hidden' : 'visible',
       });
       flowParticlesGroup.append(circle);
-      flowClientParticles.push({ el: circle, t: 0, speed: 1.4 });
+      flowClientParticles.push({ el: circle, t: -slot * 0.065 * 1.4, speed: 1.4 });
     }
 
     function spawnDropParticle() {
@@ -939,17 +973,6 @@
         if (online) onlineCount++;
 
         const served = w.requests_served || 0;
-        if (prevServedByWorker.has(w.worker_id)) {
-          const delta = served - prevServedByWorker.get(w.worker_id);
-          if (delta > 0 && online) {
-            const bursts = Math.min(delta, 6);
-            for (let b = 0; b < bursts; b++) {
-              setTimeout(() => spawnBranchParticle(fw, true), b * 65);
-            }
-            fw.flashUntil = now + 500;
-          }
-        }
-        prevServedByWorker.set(w.worker_id, served);
 
         if (online) {
           fw.pathEl.setAttribute('stroke', slow ? '#fbbf24' : fw.color);
@@ -993,38 +1016,57 @@
       }
     }
 
+    // Consume only new, sequenced events from the actual coordinator. A newly
+    // opened dashboard begins at the current cursor rather than replaying old
+    // activity. A reset or coordinator restart creates a new stream.
+    function consumeFlowEvents(d) {
+      const stream = d.flow_stream_id;
+      const latest = Number(d.flow_sequence || 0);
+      if (!stream) return;
+      if (flowStreamId !== stream || latest < lastFlowSequence) {
+        clearFlowParticles();
+        flowStreamId = stream;
+        lastFlowSequence = latest;
+        return;
+      }
+      const events = (d.flow_events || [])
+        .filter(e => e.sequence > lastFlowSequence)
+        .sort((a, b) => a.sequence - b.sequence)
+        .slice(-MAX_FLOW_EVENTS_PER_POLL);
+      lastFlowSequence = Math.max(lastFlowSequence, latest);
+      // Pausing skips visual playback only; it never affects real requests.
+      if (flowPaused) return;
+      for (const event of events) {
+        if (event.kind === 'request_started') {
+          spawnClientParticle();
+        } else if (event.kind === 'attempt_completed') {
+          const worker = flowWorkers.find(w => w.workerId === event.worker_id);
+          if (worker) {
+            spawnBranchParticle(worker, event.success === true);
+            if (event.success === true) worker.flashUntil = performance.now() + 500;
+          }
+        } else if (event.kind === 'request_failed') {
+          spawnDropParticle();
+        }
+      }
+    }
+
     function animateFlow(ts) {
       if (!flowLastTs) flowLastTs = ts;
       const dt = Math.min(0.05, (ts - flowLastTs) / 1000);
       flowLastTs = ts;
 
       if (!flowPaused && flowWorkers.length > 0) {
-        flowSpawnAccum += dt;
-        if (flowSpawnAccum >= 0.42) {
-          flowSpawnAccum = 0;
-          spawnClientParticle();
-        }
-
         const clientLen = flowClientPath ? flowClientPath.getTotalLength() : 0;
         const nextClients = [];
         for (const p of flowClientParticles) {
           p.t += dt * p.speed;
-          if (p.t >= 1) {
+          if (p.t < 0) {
+            nextClients.push(p);
+          } else if (p.t >= 1) {
             p.el.remove();
-            const healthy = flowWorkers.filter(fw => fw.online);
-            if (healthy.length > 0) {
-              let chosen;
-              if (flowRouting === 'round-robin') {
-                chosen = healthy[flowRrIndex % healthy.length];
-                flowRrIndex = (flowRrIndex + 1) % healthy.length;
-              } else {
-                chosen = healthy[Math.floor(Math.random() * healthy.length)];
-              }
-              spawnBranchParticle(chosen, false);
-            } else {
-              spawnDropParticle();
-            }
           } else {
+            p.el.setAttribute('visibility', 'visible');
             if (clientLen > 0) {
               const pt = flowClientPath.getPointAtLength(p.t * clientLen);
               p.el.setAttribute('cx', pt.x.toFixed(1));
@@ -1038,9 +1080,12 @@
         const nextBranches = [];
         for (const p of flowBranchParticles) {
           p.t += dt * p.speed;
-          if (!p.worker.online || p.t >= 1) {
+          if (p.t < 0) {
+            nextBranches.push(p);
+          } else if (p.t >= 1) {
             p.el.remove();
           } else {
+            p.el.setAttribute('visibility', 'visible');
             const pt = p.worker.pathEl.getPointAtLength(p.t * p.worker.pathLen);
             p.el.setAttribute('cx', pt.x.toFixed(1));
             p.el.setAttribute('cy', pt.y.toFixed(1));
@@ -1239,11 +1284,12 @@
       const onlineWorkers = d.workers.filter(w => w.healthy && w.process_running !== false).map(w => w.worker_id);
       let note;
       if (onlineWorkers.length === 0) {
-        note = 'All workers are currently offline — incoming prediction requests will return HTTP 503 (No usable worker).';
+        note = 'All workers are currently offline. A new request without any usable worker returns HTTP 503; an expired overall deadline returns HTTP 504.';
       } else if (onlineWorkers.length === 1) {
-        note = `Only ${onlineWorkers[0]} is online — it automatically handles 100% of incoming prediction requests alone.`;
+        note = `Only ${onlineWorkers[0]} is currently eligible for inference. Requests still follow the configured deadlines.`;
       } else {
-        note = `Requests are randomly distributed across ${onlineWorkers.length} online replicas (${onlineWorkers.join(', ')}). If a replica fails or times out, requests automatically retry on another online replica.`;
+        const policy = d.routing === 'round-robin' ? 'assigned in round-robin order' : 'randomly distributed';
+        note = `Requests are ${policy} across ${onlineWorkers.length} eligible replicas (${onlineWorkers.join(', ')}). If an attempt fails, the coordinator may retry on another eligible worker within the fault budget.`;
       }
       $('routingNote').textContent = note;
     }
@@ -1308,6 +1354,9 @@
       $('modeText').textContent = managed ? 'Managed Process Control' : 'Manual Terminal Mode (Delay Control Only)';
       $('stopAllBtn').disabled = !managed;
       $('startAllBtn').disabled = !managed;
+      const inFlight = d.active_requests || 0;
+      $('resetBtn').disabled = resetPending || inFlight > 0;
+      $('resetBtn').title = inFlight > 0 ? 'Wait for active inference requests to finish' : 'Clear dashboard metrics and event history';
 
       // KPIs
       if (d.model_metrics && d.model_metrics.accuracy !== null && d.model_metrics.accuracy !== undefined) {
@@ -1326,7 +1375,7 @@
 
       const c = d.counters;
       $('kpiRequests').textContent = `${c.succeeded} / ${c.requests}`;
-      $('kpiRequestsSub').textContent = `${c.failed} failed • ${c.retries} retries • ${c.attempts} attempts`;
+      $('kpiRequestsSub').textContent = `${c.failed} failed • ${c.retries} retries • ${c.attempts} attempts • ${inFlight} active`;
 
       const s = d.settings;
       $('kpiTimeouts').textContent = `${s.attempt_timeout}s / ${s.total_timeout}s`;
@@ -1346,6 +1395,7 @@
       $('expectedShaChip').title = d.model_version;
 
       updateFlowDiagram(d);
+      consumeFlowEvents(d);
       renderWorkers(d);
       renderDistribution(d);
       renderEvents(d.events);
@@ -1353,13 +1403,19 @@
     }
 
     async function refreshState() {
+      const fetchSequence = ++stateFetchSequence;
       try {
         const r = await fetch('/dashboard/state', { signal: AbortSignal.timeout(2500) });
         if (!r.ok) throw Error('Coordinator error ' + r.status);
         const d = await r.json();
+        if (fetchSequence < lastRenderedFetch) return;
+        lastRenderedFetch = fetchSequence;
         renderState(d);
       } catch (e) {
+        if (fetchSequence < lastRenderedFetch) return;
+        lastRenderedFetch = fetchSequence;
         $('modeDot').className = 'dot';
+        $('resetBtn').disabled = true;
         $('modeText').textContent = 'Coordinator Unavailable';
       }
     }
