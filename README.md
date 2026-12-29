@@ -72,7 +72,7 @@ python run_all.py --keep-model
 To launch the dashboard after completing the automated workflow:
 
 ```bash
-python run_all.py --dashboard
+python cluster.py
 ```
 
 Open `http://127.0.0.1:8000/dashboard` in a browser. Both options can be combined.
