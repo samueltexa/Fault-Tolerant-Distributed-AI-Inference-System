@@ -1,8 +1,6 @@
 # Fault-Tolerant Distributed AI Inference System
 
-**Alinda Samuel (Student ID: 611521410)**  
 Distributed Systems, National Dong Hwa University  
-Instructor: Prof. Shiow-yang Wu
 
 ## 1. Project purpose and architecture
 
